@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../store';
 import { ActionBar } from './Actions';
 import { computeBalance, tone, type Balance } from './balanceMath';
 import { Sheet } from './Sheet';
-import { EMBER, INK, INK2, SKY, fromDstr, todayStr } from './skins';
+import { parse, pulseWord } from './Pulse';
+import { EMBER, GOLD, INK, INK2, SKY, dstr, fromDstr, todayStr } from './skins';
 
 /** Today's balance, live as events are logged. */
 export const useBalance = (): Balance => {
@@ -49,6 +50,60 @@ const Trend = ({ b }: { b: Balance }) => {
   );
 };
 
+/** Pulse over the last 28 days: a strip of daily averages (darker gold is a better day), which opens into a heat map of every question.
+ *  Drag across it to read any day. */
+const PulseTrend = () => {
+  const { state } = useApp(), qs = state.config.daily_questions, N = 28, today = todayStr();
+  const cols = useMemo(() => Array.from({ length: N }, (_, i) => {
+    const d = fromDstr(today); d.setDate(d.getDate() - (N - 1 - i));
+    const k = dstr(d), a = state.days[k]?.answers ?? {}, vals = qs.map(q => a[q.id] || 0), got = vals.filter(Boolean);
+    return { day: k, vals, avg: got.length ? got.reduce((x, y) => x + y, 0) / got.length : null };
+  }), [state.days, qs, today]);
+  const [open, setOpen] = useState(false), [sel, setSel] = useState<number | null>(null), svg = useRef<SVGSVGElement>(null);
+  const logged = cols.filter(c => c.avg !== null), lastIdx = cols.map(c => c.avg !== null).lastIndexOf(true);
+  if (!logged.length) return <div className="it" style={{ fontSize: 14, color: INK2 }}>Your pulse over time will show up here after a few evenings.</div>;
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const avg = mean(logged.map(c => c.avg!)), recent = cols.slice(-7).filter(c => c.avg !== null).map(c => c.avg!), before = cols.slice(0, -7).filter(c => c.avg !== null).map(c => c.avg!);
+  const delta = recent.length && before.length ? mean(recent) - mean(before) : null;
+  const cur = cols[sel ?? lastIdx], names = qs.map(q => parse(q.prompt).name);
+  const W = 345, L = 76, cw = (W - L) / N, rowH = 12, y0 = 28, H = open ? y0 + qs.length * (rowH + 1.5) + 16 : 18 + 16;
+  const tone = (v: number) => (.12 + (v - 1) / 3 * .88).toFixed(2);
+  const pick = (e: React.PointerEvent) => {
+    const r = svg.current?.getBoundingClientRect(); if (!r) return;
+    const i = Math.floor(((e.clientX - r.left) / r.width * W - L) / cw); if (i >= 0 && i < N) setSel(i);
+  };
+  const mx = cur.avg !== null ? Math.max(...cur.vals) : 0, mn = cur.avg !== null ? Math.min(...cur.vals.filter(Boolean)) : 0;
+  const hi = names.filter((_, k) => cur.vals[k] === mx && mx > 0), lo = names.filter((_, k) => cur.vals[k] === mn && mn < mx);
+  return (
+    <div>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
+        <b className="serif" style={{ fontSize: 26, fontWeight: 500 }}>{avg.toFixed(1)}</b>
+        <span className="it" style={{ fontSize: 15, color: GOLD }}>{pulseWord(avg)}</span>
+        {delta !== null && Math.abs(delta) >= .1 && <span style={{ fontSize: 11.5, color: INK2 }}>{delta > 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1)} this week</span>}
+        <button className="press" onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ marginLeft: 'auto', fontSize: 12, color: INK2 }}>{open ? 'Hide questions' : 'Each question ›'}</button>
+      </div>
+      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} onPointerDown={pick} onPointerMove={e => e.buttons || e.pointerType === 'touch' ? pick(e) : undefined} role="img" aria-label="Pulse over the last 28 days" style={{ width: '100%', display: 'block', touchAction: 'pan-y', transition: 'height .3s' }}>
+        <text x="0" y="12" fontSize="9.5" fill={INK2}>pulse</text>
+        {cols.map((c, i) => c.avg === null
+          ? <rect key={c.day} x={L + i * cw + 1} y={0} width={cw - 2} height={18} rx="3" fill="none" stroke={INK} strokeOpacity=".25" strokeDasharray="2 2" />
+          : <rect key={c.day} x={L + i * cw + 1} y={0} width={cw - 2} height={18} rx="3" fill={GOLD} opacity={tone(c.avg)} />)}
+        {open && names.map((nm, k) => (
+          <g key={k} style={{ animation: 'enter .35s both', animationDelay: `${k * 25}ms` }}>
+            <text x="0" y={y0 + k * (rowH + 1.5) + 9.5} fontSize="9.5" fill={INK2}>{nm.length > 15 ? nm.slice(0, 14) + '…' : nm}</text>
+            {cols.map((c, i) => c.vals[k] ? <rect key={i} x={L + i * cw + 1} y={y0 + k * (rowH + 1.5)} width={cw - 2} height={rowH} rx="2" fill={GOLD} opacity={tone(c.vals[k])} /> : <rect key={i} x={L + i * cw + 1} y={y0 + k * (rowH + 1.5)} width={cw - 2} height={rowH} rx="2" fill={INK} opacity=".04" />)}
+          </g>
+        ))}
+        <rect x={L + (sel ?? lastIdx) * cw} y={-1.5} width={cw} height={(open ? y0 + qs.length * (rowH + 1.5) - 1.5 : 18) + 3} rx="3" fill="none" stroke={INK} strokeWidth="1.2" />
+        {['4w', '3w', '2w', '1w', 'today'].map((t, k) => <text key={t} x={k === 4 ? W : L + k * 7 * cw + cw / 2} y={H - 3} textAnchor={k === 4 ? 'end' : 'middle'} fontSize="9" fill={INK2}>{t}</text>)}
+      </svg>
+      <div className="it" style={{ fontSize: 14.5, lineHeight: 1.45, marginTop: 8, minHeight: 42 }}>
+        <b style={{ fontStyle: 'normal', fontWeight: 600 }}>{fromDstr(cur.day).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}</b>
+        {cur.avg === null ? ' · no pulse that evening.' : <> · {cur.avg.toFixed(1)}, {pulseWord(cur.avg).toLowerCase()}.{hi.length > 0 && <> Strongest: {hi.join(', ')}.</>}{lo.length > 0 && <> Gentlest: {lo.join(', ')}.</>}</>}
+      </div>
+    </div>
+  );
+};
+
 const MixBar = ({ b }: { b: Balance }) => {
   const m = b.mix, seg = [
     { v: m.small, n: m.nSmall, label: 'small things', c: '#F0C9B2' }, { v: m.mid, n: m.nMid, label: 'in between', c: '#DC9970' }, { v: m.heavy, n: m.nHeavy, label: 'heavy hits', c: '#A9441F' },
@@ -83,6 +138,9 @@ export const BalanceSheet = ({ onClose }: { onClose: () => void }) => {
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><i style={{ width: 8, height: 8, borderRadius: 2, background: EMBER, opacity: .7 }} />load beat rest</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><i style={{ width: 12, height: 2, background: INK }} />balance</span>
         </div>
+
+        <div className="caps" style={{ margin: '22px 0 8px' }}>Your pulse · 28 days</div>
+        <PulseTrend />
 
         <div className="caps" style={{ margin: '22px 0 8px' }}>What your load was made of</div>
         <MixBar b={b} />

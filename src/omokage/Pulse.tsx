@@ -19,7 +19,7 @@ const ASK: Record<string, string> = {
   responsibility: 'How did the weight sit on you?',
   agency: 'How did you meet what you couldn’t control?',
 };
-const parse = (p: string) => {
+export const parse = (p: string) => {
   const m = p.replace(/^\d+\.\s*/, '').match(/^(.*?)\s*\((.*)\)\s*$/);
   return m ? { name: m[1], sub: m[2] } : { name: p.replace(/^\d+\.\s*/, ''), sub: '' };
 };
