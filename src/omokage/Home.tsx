@@ -27,6 +27,8 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
   const [more, setMore] = useNavState('home.more', false);
   const [mottos, setMottos] = useNavState('home.mottos', false);
   const [full, setFull] = useNavState<string | null>('home.full', null);
+  const [fullFocus, setFullFocus] = useState<string | null>(null);
+  const openFull = (d: string, f: string | null = null) => { setFullFocus(f); setFull(d); };
   const circle = useCircle(() => { haptic(18); setMottos(true); }, () => haptic(5));
   const first = new Date(ym.y, ym.m, 1), dim = new Date(ym.y, ym.m + 1, 0).getDate();
   const cells: (string | null)[] = Array(first.getDay()).fill(null);
@@ -95,7 +97,7 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
   const selVals = sd ? Object.values(sd.answers) : [];
   const selAvg = selVals.length ? (selVals.reduce((a, b) => a + b, 0) / selVals.length).toFixed(1) : null;
 
-  if (full) return <DayFull day={full} go={go} onPulse={onPulse} />;
+  if (full) return <DayFull day={full} go={go} onPulse={onPulse} focus={fullFocus} />;
 
   if (more) {
     return (
@@ -182,16 +184,16 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, height: 44 }}>
             {([
-              { k: 'answers', n: selAns.length, art: <TabMark m="past" />, act: () => go('past') },
-              { k: 'logged', n: selEv.length, art: <TabMark m="present" />, act: () => go('present', sel && sel !== today ? { 'present.pday': sel } : {}) },
-              { k: 'pins', n: selFut.length, art: <TabMark m="future" />, act: () => go('future') },
+              { k: 'answers', n: selAns.length, art: <TabMark m="past" />, act: () => selAns.length === 1 ? go('past', { 'past.w': { q: selAns[0].question || 'Free writing', existing: selAns[0] } }) : openFull(sel!, 'answers') },
+              { k: 'logged', n: selEv.length, art: <TabMark m="present" />, act: () => selEv.length === 1 ? go('present', { ...(sel !== today ? { 'present.pday': sel } : {}), 'present.detail': selEv[0].id }) : openFull(sel!, 'logged') },
+              { k: 'pins', n: selFut.length, art: <TabMark m="future" />, act: () => selFut.length === 1 ? go('future', { 'future.board': selFut[0].board || 'Inbox', 'future.focus': selFut[0].id }) : openFull(sel!, 'pins') },
             ]).map(c => (
               <button key={c.k} className="press" onClick={c.act} aria-label={`${c.n} ${c.k}`} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 2, justifyContent: 'center', opacity: c.n ? 1 : .38 }}>
                 {c.art}
                 <b className="serif" style={{ fontSize: 22, fontWeight: 400, color: INK }}>{c.n}</b>
               </button>
             ))}
-            <button className="chip press" onClick={() => setFull(sel)} style={{ height: 34, flex: 'none', fontSize: 12.5, padding: '0 14px' }}>Full day ›</button>
+            <button className="chip press" onClick={() => openFull(sel!)} style={{ height: 34, flex: 'none', fontSize: 12.5, padding: '0 14px' }}>Full day ›</button>
           </div>
         </div></>
       ) : (

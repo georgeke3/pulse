@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../store';
 import type { Event } from '../types';
 import { TabMark } from "./Sym";
@@ -24,23 +24,35 @@ const Meter = ({ label, pct, color }: { label: string; pct: number; color: strin
     </div>
   </div>
 );
-const Line = ({ e, t, sub }: { e: Event; t: string; sub?: string }) => (
-  <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid rgba(43,50,71,.08)' }}>
+const Line = ({ e, t, sub, onOpen }: { e: Event; t: string; sub?: string; onOpen?: () => void }) => (
+  <button className="press" onClick={onOpen} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid rgba(43,50,71,.08)', width: '100%', textAlign: 'left' }}>
     <Art e={e} s={34} />
     <span style={{ flex: 1, minWidth: 0 }}>
       <span className="it" style={{ display: 'block', fontSize: 15.5, lineHeight: 1.35, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{t}</span>
       {sub && <span style={{ display: 'block', fontSize: 12.5, color: INK2, marginTop: 1, overflowWrap: 'anywhere' }}>{sub}</span>}
     </span>
-  </div>
+    {onOpen && <span style={{ color: INK2 }}>›</span>}
+  </button>
 );
 const Empty = ({ t }: { t: string }) => <div className="it mute" style={{ fontSize: 14.5, padding: '10px 0' }}>{t}</div>;
-const Sec = ({ t, children }: { t: string; children: React.ReactNode }) => <section style={{ marginTop: 22 }}><div className="caps" style={{ marginBottom: 6 }}>{t}</div>{children}</section>;
+const Sec = ({ t, id, more, children }: { t: string; id?: string; more?: { label: string; act: () => void }; children: React.ReactNode }) => (
+  <section id={id ? `sec-${id}` : undefined} style={{ marginTop: 22, scrollMarginTop: 8 }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 6 }}>
+      <span className="caps">{t}</span>
+      {more && <button className="press" onClick={more.act} style={{ fontSize: 12, color: INK2, padding: '2px 0 2px 10px' }}>{more.label} ›</button>}
+    </div>
+    {children}
+  </section>
+);
 
 /** The whole day on one page, with a way out to each tab. Nested inside Home (Back, not Close). */
-export const DayFull = ({ day, go, onPulse }: { day: string; go: (m: Mode, patch?: Record<string, unknown>) => void; onPulse: (day?: string) => void }) => {
+export const DayFull = ({ day, go, onPulse, focus }: { day: string; go: (m: Mode, patch?: Record<string, unknown>) => void; onPulse: (day?: string) => void; focus?: string | null }) => {
   const { state } = useApp();
   const [open, setOpen] = useState<'wins' | 'grateful' | 'sleep' | 'pulse' | null>(null);
   const { items } = useItems();
+  const at: Record<string, unknown> = day !== todayStr() ? { 'present.pday': day } : {};
+  const see = (e: Event) => go('present', { ...at, 'present.detail': e.id });
+  useEffect(() => { if (focus) requestAnimationFrame(() => document.getElementById(`sec-${focus}`)?.scrollIntoView({ block: 'start' })); }, [focus]);
   const answers = useAnswers();
   const sd = state.days[day], d = fromDstr(day);
   const events = [...(sd?.events ?? [])].sort((a, b) => (evOrder(a) ?? 1e4) - (evOrder(b) ?? 1e4));
@@ -85,9 +97,9 @@ export const DayFull = ({ day, go, onPulse }: { day: string; go: (m: Mode, patch
         </div>
         {open && (
           <div key={open} style={{ marginTop: 6, animation: 'enter .25s both' }}>
-            {open === 'wins' && (wins.length ? wins.map(e => <Line key={e.id} e={e} t={e.category} sub={e.notes?.trim()} />) : <Empty t="No wins logged this day." />)}
-            {open === 'grateful' && (thanks.length ? thanks.map(e => <Line key={e.id} e={e} t={e.notes?.trim() || e.category} />) : <Empty t="Nothing grateful logged this day." />)}
-            {open === 'sleep' && slept && <Line e={slept} t={`Slept in ${loadOf(slept) ?? 0}%`} sub={`quality ${Math.round(slept.objectiveIntensity)}${slept.notes?.trim() ? ` · ${slept.notes.trim()}` : ''}`} />}
+            {open === 'wins' && (wins.length ? wins.map(e => <Line key={e.id} e={e} t={e.category} sub={e.notes?.trim()} onOpen={() => see(e)} />) : <Empty t="No wins logged this day." />)}
+            {open === 'grateful' && (thanks.length ? thanks.map(e => <Line key={e.id} e={e} t={e.notes?.trim() || e.category} onOpen={() => see(e)} />) : <Empty t="Nothing grateful logged this day." />)}
+            {open === 'sleep' && slept && <Line e={slept} onOpen={() => see(slept)} t={`Slept in ${loadOf(slept) ?? 0}%`} sub={`quality ${Math.round(slept.objectiveIntensity)}${slept.notes?.trim() ? ` · ${slept.notes.trim()}` : ''}`} />}
             {open === 'pulse' && avg !== null && (<>
               {qs.map((q, k) => (
                 <div key={q.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: '1px solid rgba(43,50,71,.08)' }}>
@@ -112,9 +124,9 @@ export const DayFull = ({ day, go, onPulse }: { day: string; go: (m: Mode, patch
         )}
 
         {stim.length > 0 && (
-          <Sec t="the day">
+          <Sec t="the day" id="logged" more={{ label: 'whole day in Present', act: () => go('present', at) }}>
             {stim.map(e => (
-              <button key={e.id} className="todo press" onClick={() => go('present', day !== todayStr() ? { 'present.pday': day } : {})} style={{ height: 54 }}>
+              <button key={e.id} className="todo press" onClick={() => see(e)} style={{ height: 54 }}>
                 <Art e={e} s={36} />
                 <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                   <span className="serif" style={{ fontSize: 16, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.category}</span>
@@ -132,7 +144,7 @@ export const DayFull = ({ day, go, onPulse }: { day: string; go: (m: Mode, patch
         )}
         {note && <Sec t="the day, told"><div className="it" style={{ fontSize: 16, lineHeight: 1.55, color: '#3A4156', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{note}</div></Sec>}
         {ans.length > 0 && (
-          <Sec t="asked & answered">
+          <Sec t="asked & answered" id="answers" more={{ label: 'all in Past', act: () => go('past') }}>
             {ans.map(a => (
               <button key={a.id} className="irow press" onClick={() => go('past', { 'past.w': { q: a.question || 'Free writing', existing: a } })}>
                 <TabMark m="past" />
@@ -146,7 +158,7 @@ export const DayFull = ({ day, go, onPulse }: { day: string; go: (m: Mode, patch
           </Sec>
         )}
         {fut.length > 0 && (
-          <Sec t="set aside for later">
+          <Sec t="set aside for later" id="pins" more={{ label: 'all in Future', act: () => go('future') }}>
             {fut.map(i => (
               <button key={i.id} className="irow press" onClick={() => go('future', { 'future.board': i.board || 'Inbox', 'future.focus': i.id })}>
                 <TabMark m="future" />
