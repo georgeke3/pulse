@@ -60,7 +60,8 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
     const v = qids.map(id => a[id] || 0); if (!v.some(Boolean)) return null;
     const pts = v.map((x, k) => { const r = 11 * (x || 1) / 4, ang = -Math.PI / 2 + 2 * Math.PI * k / v.length; return `${(12 + r * Math.cos(ang)).toFixed(1)},${(12 + r * Math.sin(ang)).toFixed(1)}`; }).join(' ');
     const got = v.filter(Boolean), m = got.reduce((x, y) => x + y, 0) / got.length;
-    return { pts, a: .16 + (m - 1) / 3 * .3 };
+    const bv = bals.get(d), rgb = bv === undefined ? '200,161,90' : Math.abs(bv) < 12 ? '43,50,71' : bv < 0 ? '208,122,85' : '111,143,181';
+    return { pts, a: .16 + (m - 1) / 3 * .3, rgb };
   };
   const shift = (n: number) => {
     const t = new Date(ym.y, ym.m + n, 1);
@@ -157,7 +158,7 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
             return (
               <button key={d} className={`day ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''}`} onClick={() => setSel(d === sel ? null : d)} disabled={fut} style={{ opacity: fut ? .35 : 1 }} aria-label={fromDstr(d).toDateString()}>
                 {shapes
-                  ? <span className="n g">{(() => { const sh = shapeOf(d); return <svg viewBox="0 0 24 24" aria-hidden="true">{sh ? <polygon points={sh.pts} fill={`rgba(200,161,90,${sh.a.toFixed(2)})`} stroke={GOLD} strokeWidth=".9" strokeLinejoin="round" /> : <circle cx="12" cy="12" r="10.5" fill="none" stroke={INK} strokeOpacity=".08" />}</svg>; })()}<b>{+d.slice(8)}</b></span>
+                  ? <span className="n g">{(() => { const sh = shapeOf(d); return <svg viewBox="0 0 24 24" aria-hidden="true">{sh ? <polygon points={sh.pts} fill={`rgba(${sh.rgb},${(sh.a + .06).toFixed(2)})`} stroke={`rgb(${sh.rgb})`} strokeWidth=".9" strokeLinejoin="round" /> : <circle cx="12" cy="12" r="10.5" fill="none" stroke={INK} strokeOpacity=".08" />}</svg>; })()}<b>{+d.slice(8)}</b></span>
                   : <span className="n" style={wash(d)}>{+d.slice(8)}</span>}
                 <span className="d">{(['past', 'present', 'future'] as const).map(k => <i key={k} style={{ background: f[k] ? DOT[k] : 'rgba(43,50,71,.10)' }} />)}</span>
               </button>

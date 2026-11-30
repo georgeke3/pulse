@@ -22,7 +22,7 @@ const cur = () => H[I];
 export const view = () => cur().view;
 
 /** keys that are an overlay (sheet / modal / viewer) rather than a page */
-export const SHEETS = ['app.pulse', 'app.balance', 'app.settings', 'app.dump', 'home.mottos', 'app.mottos', 'past.w', 'future.compose', 'future.view', 'future.editing', 'future.page', 'future.sheet', 'future.move', 'present.draft', 'present.managing', 'present.more', 'present.list', 'present.detail'];
+export const SHEETS = ['app.pulse', 'app.balance', 'app.pulsetrend', 'app.settings', 'app.dump', 'home.mottos', 'app.mottos', 'past.w', 'future.compose', 'future.view', 'future.editing', 'future.page', 'future.sheet', 'future.move', 'present.draft', 'present.managing', 'present.more', 'present.list', 'present.detail'];
 const same = (a: unknown, b: unknown) => { if (a === b || ((a == null || a === false) && (b == null || b === false))) return true; try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; } };
 
 const push = (view: View, pushed?: string[], via: Entry['via'] = 'nav') => { H = [...H.slice(0, I + 1), { view, via, pushed }]; I = H.length - 1; emit(); };
@@ -75,6 +75,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** a short name for a place, used as the label on ‹ */
 export const describe = (v: View): string => {
   if (v['app.pulse']) return 'Pulse';
+  if (v['app.pulsetrend']) return 'Pulse';
   if (v['app.settings']) return 'Settings';
   if (v['app.dump']) return 'The day';
   if (v['home.mottos'] || v['app.mottos']) return 'Mottos';

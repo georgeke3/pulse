@@ -53,6 +53,14 @@ const Trend = ({ b }: { b: Balance }) => {
 /** Pulse over 28 days as a weave: one thread per question (the climbing and the sinking one picked out by name) and a bold thread
  *  for each day's average. Drag across it to read any day. The small "smoothing" word under it cycles raw, soft and silk. */
 const SMOOTH = [{ id: 'raw', w: 0 }, { id: 'soft', w: 1 }, { id: 'silk', w: 3 }];
+export const PulseTrendSheet = ({ onClose }: { onClose: () => void }) => (
+  <Sheet mode="home">
+    <div style={{ position: 'relative', textAlign: 'center', padding: '12px 22px 0' }}><span className="caps">Your pulse · 28 days</span></div>
+    <div className="scroll" style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 24px 96px' }}><PulseTrend /></div>
+    <ActionBar cancel="Close" onCancel={onClose} />
+  </Sheet>
+);
+
 const PulseTrend = () => {
   const { state } = useApp(), qs = state.config.daily_questions, N = 28, today = todayStr();
   const cols = useMemo(() => Array.from({ length: N }, (_, i) => {
@@ -134,7 +142,7 @@ const MixBar = ({ b }: { b: Balance }) => {
   );
 };
 
-export const BalanceSheet = ({ onClose }: { onClose: () => void }) => {
+export const BalanceSheet = ({ onClose, onTrend }: { onClose: () => void; onTrend: () => void }) => {
   const b = useBalance();
   const loads = b.drivers.filter(d => d.side === 'load').slice(0, 3), rests = b.drivers.filter(d => d.side === 'rest' && d.name.toLowerCase() !== 'sleep').slice(0, 2);
   const assumedDays = b.series.filter(s => s.assumed).length;
@@ -156,8 +164,9 @@ export const BalanceSheet = ({ onClose }: { onClose: () => void }) => {
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><i style={{ width: 12, height: 2, background: INK }} />balance</span>
         </div>
 
-        <div className="caps" style={{ margin: '22px 0 8px' }}>Your pulse · 28 days</div>
-        <PulseTrend />
+        <button className="press" onClick={onTrend} style={{ display: 'flex', width: '100%', alignItems: 'baseline', justifyContent: 'space-between', margin: '22px 0 0', padding: '12px 0', borderTop: '1px solid rgba(43,50,71,.08)', borderBottom: '1px solid rgba(43,50,71,.08)', textAlign: 'left' }}>
+          <span className="it" style={{ fontSize: 16 }}>Your pulse over time</span><span style={{ color: INK2, fontSize: 13 }}>28 days ›</span>
+        </button>
 
         <div className="caps" style={{ margin: '22px 0 8px' }}>What your load was made of</div>
         <MixBar b={b} />
