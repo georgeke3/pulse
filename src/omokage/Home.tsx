@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { keepScroll } from './scrollKeep';
 import { computeBalance } from './balanceMath';
 import { Sym, TabMark } from './Sym';
 import { useNavState } from './nav';
@@ -106,7 +107,7 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
           <span className="it" style={{ fontSize: 20 }}>If you feel like it</span>
           <span className="caps">{optional.filter(r => !r.done).length} of {optional.length}</span>
         </div>
-        <div className="scroll grow" style={{ margin: '6px -24px 0', padding: '0 24px 12px' }}>
+        <div ref={keepScroll('home.more')} className="scroll grow" style={{ margin: '6px -24px 0', padding: '0 24px 12px' }}>
           {optional.map(r => (
             <button key={r.label} className="todo" onClick={() => { setMore(false); r.act(); }} style={{ height: 52 }}>
               <span style={{ width: 26, display: 'grid', placeItems: 'center' }}><Sym n="wisp" on={r.done} s={18} o={r.done ? .9 : .6} /></span>

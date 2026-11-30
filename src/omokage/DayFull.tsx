@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { keepScroll } from './scrollKeep';
 import { useApp } from '../store';
 import type { Event } from '../types';
 import { TabMark } from "./Sym";
@@ -73,7 +74,7 @@ export const DayFull = ({ day, go, onPulse, focus }: { day: string; go: (m: Mode
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingBottom: 4 }}>
         <span className="caps">{d.toLocaleDateString('en', { year: 'numeric' })}</span>
       </div>
-      <div className="scroll grow" style={{ margin: '0 -24px', padding: '0 24px 12px', WebkitMaskImage: 'linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%)', maskImage: 'linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%)' }}>
+      <div ref={keepScroll(`dayfull:${day}`)} className="scroll grow" style={{ margin: '0 -24px', padding: '0 24px 12px', WebkitMaskImage: 'linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%)', maskImage: 'linear-gradient(to bottom, #000 calc(100% - 28px), transparent 100%)' }}>
         <div className="serif" style={{ fontSize: 40, lineHeight: 1.05, letterSpacing: '-.01em' }}>{d.toLocaleDateString('en', { weekday: 'long' })}</div>
         <div className="it" style={{ fontSize: 18, color: INK2, marginTop: 2 }}>{d.toLocaleDateString('en', { day: 'numeric', month: 'long' })}</div>
 

@@ -1,4 +1,5 @@
 import { Drg } from './Sym';
+import { keepScroll } from './scrollKeep';
 import { useEffect, useMemo, useState } from 'react';
 import { Fly, Pencil } from './Art';
 import { useItems } from './items';
@@ -88,7 +89,7 @@ const Questions = ({ answeredToday, seen, onPick }: { answeredToday: Set<string>
       {!found && <div className="scroll" style={{ position: 'relative', display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -24px', padding: '2px 24px 10px', flex: 'none' }}>
         {themes.map(t => <button key={t} className={`chip ${theme === t ? 'on' : ''}`} style={{ flex: 'none' }} onClick={() => setTheme(t)}>{t}</button>)}
       </div>}
-      <div className="scroll grow" style={{ position: 'relative', margin: '0 -24px', padding: '0 24px 12px' }}>
+      <div ref={keepScroll('past:a')} className="scroll grow" style={{ position: 'relative', margin: '0 -24px', padding: '0 24px 12px' }}>
         {found && (
           <div style={{ padding: '2px 0 8px' }}>
             <button className="chip press" onClick={ask} disabled={busy} style={{ height: 34, fontSize: 13 }}>{busy ? 'Asking Claude…' : gem && gem.for === qr.trim() ? 'Ask Claude again' : 'Not quite? Ask Claude to find ones that fit'}</button>
@@ -148,7 +149,7 @@ const History = ({ answers, onOpen }: { answers: Answer[]; onOpen: (a: Answer) =
           {usedTopics.map(t => <button key={t} className={`chip ${topic === t ? 'on' : ''}`} style={{ flex: 'none', height: 30 }} onClick={() => setTopic(topic === t ? null : t)}>{t}</button>)}
         </div>
       )}
-      <div className="scroll grow" style={{ position: 'relative', margin: '8px -24px 0', padding: '10px 24px 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div ref={keepScroll('past:b')} className="scroll grow" style={{ position: 'relative', margin: '8px -24px 0', padding: '10px 24px 16px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         {list.length === 0 && <div style={{ textAlign: 'center', marginTop: 50 }}><Drg n="swirl" w={60} o={.6} style={{ margin: '0 auto 12px' }} /><span className="it mute" style={{ fontSize: 15 }}>Nothing here yet.</span></div>}
         {list.map((a, i) => (
           <button key={a.id} className="torn press" onClick={() => onOpen(a)} style={{ flex: 'none', textAlign: 'left', transform: `rotate(${(i % 3 - 1) * .5}deg)` }}>

@@ -1,4 +1,5 @@
 import { navLabels, useNavState } from './nav';
+import { keepScroll } from './scrollKeep';
 import { Drg, Sym, DrgFit } from './Sym';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Belt, Fly } from './Art';
@@ -386,7 +387,7 @@ export const Future = () => {
           <span className="it" style={{ fontSize: 20 }}>Photos</span>
           <span className="caps">{shots.length} saved</span>
         </div>
-        <div className="scroll grow" style={{ position: 'relative', margin: '6px -24px 0', padding: '0 24px 16px' }}>
+        <div ref={keepScroll(`future:${board}:a`)} className="scroll grow" style={{ position: 'relative', margin: '6px -24px 0', padding: '0 24px 16px' }}>
           <Grid shots={shots} onOpen={k => setView({ shots, start: k })} />
         </div>
         <Capture label="Save an idea, link or question…" onTap={() => setTyping(true)} onPhotos={takePhotos} />
@@ -404,7 +405,7 @@ export const Future = () => {
           <span className="caps">{trash.length}</span>
         </div>
         <div className="it" style={{ position: 'relative', fontSize: 12.5, color: INK2, paddingBottom: 6 }}>Deleted artifacts wait here for {KEEP_DAYS} days.</div>
-        <div className="scroll grow" style={{ position: 'relative', margin: '-6px -24px 0', padding: '18px 24px 16px', display: 'flex', flexDirection: 'column', gap: 12, WebkitMaskImage: FADE, maskImage: FADE }}>
+        <div ref={keepScroll(`future:${board}:b`)} className="scroll grow" style={{ position: 'relative', margin: '-6px -24px 0', padding: '18px 24px 16px', display: 'flex', flexDirection: 'column', gap: 12, WebkitMaskImage: FADE, maskImage: FADE }}>
           {trash.length === 0 && <div className="it mute" style={{ textAlign: 'center', marginTop: 60, fontSize: 15 }}>Nothing thrown away.<Drg n="tiny" w={90} style={{ margin: '16px auto 0' }} /></div>}
           {trash.map(i => (
             <div key={i.id} className="pinned" style={{ flex: 'none', opacity: .92 }}>
@@ -484,7 +485,7 @@ export const Future = () => {
         {list.length > 0 && <button className="press caps" style={{ padding: '6px 0' }} onClick={() => setSel(sel ? null : new Set())}>{sel ? 'done' : 'select'}</button>}
       </div>
 
-      <div className="scroll grow" style={{ position: 'relative', margin: '0 -24px -12px', padding: '14px 24px 104px', WebkitMaskImage: FADE, maskImage: FADE }}>
+      <div ref={keepScroll(`future:${board}:c`)} className="scroll grow" style={{ position: 'relative', margin: '0 -24px -12px', padding: '14px 24px 104px', WebkitMaskImage: FADE, maskImage: FADE }}>
         <CapsuleGrid list={list} env={{ kids }} sel={sel} onTap={tap} onLong={long} onReorder={reorder} onResize={(id, sz) => { const i = byId.get(id); if (i) setSize(i, sz); }} onDrop={(id, to) => { moveTo([id], to); setToast(`Moved into ${nameOf(to, byId)}`); }} lead={inboxTile} tail={newTile} />
         {list.length === 0 && here !== ROOT && <div className="it mute" style={{ textAlign: 'center', marginTop: 40, fontSize: 15 }}>{here === INBOX ? 'The inbox is clear.' : 'An empty capsule. Add the first artifact below, or drag one in.'}<div style={{ margin: '18px auto 0', width: 120 }}><DrgFit n="future" w={120} h={91} /></div></div>}
         {here === ROOT && trash.length > 0 && <button className="press" onClick={() => setBoard(TRASH)} style={{ display: 'block', margin: '18px auto 0', fontSize: 12.5, color: INK2 }}>Trash · {trash.length}</button>}

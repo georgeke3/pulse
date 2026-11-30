@@ -119,3 +119,6 @@ export const useNavInfo = () => {
     trailLabels: () => H.slice(0, I + 1).map(e => describe(e.view)),
   };
 };
+
+/** the current history entry, so per-screen state (like scroll position) can hang off it and come back with ‹ */
+export const entryNow = (): object => cur();
