@@ -13,7 +13,7 @@ export const useBalance = (): Balance => {
   return useMemo(() => computeBalance(state.days, today), [state.days, today]);
 };
 
-const colour = (score: number) => { const t = tone(score); return t === 'load' ? EMBER : t === 'rest' ? SKY : INK; };
+export const colour = (score: number) => { const t = tone(score); return t === 'load' ? EMBER : t === 'rest' ? SKY : INK; };
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 
 /** The small readout used on Home and Present: number + word, tap for the detail sheet. */

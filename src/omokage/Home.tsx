@@ -4,7 +4,7 @@ import { computeBalance } from './balanceMath';
 import { Sym, TabMark } from './Sym';
 import { useNavState } from './nav';
 import { useApp } from '../store';
-import { BalanceChip } from './Balance';
+import { colour, signed, useBalance } from './Balance';
 import { Belt, Fly, Pencil } from './Art';
 import { useItems } from './items';
 import { useAnswers } from './qa';
@@ -81,13 +81,16 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
   const calSwipe = useSwipe(() => shift(1), () => shift(-1));
   const cardSwipe = useSwipe(() => step(1), () => step(-1));
 
-  const { critical, optional, due, inbox } = useTodos(go, onPulse);
+  const { critical, optional, due } = useTodos(go, onPulse);
 
   const wk = Array.from({ length: 7 }, (_, i) => { const d = dayNow(); d.setDate(d.getDate() - i); return dstr(d); });
   const logged = wk.filter(d => (state.days[d]?.events ?? []).some(e => isStim(e.type)));
   const avg = (t: 'training' | 'recovery') => (logged.length ? Math.round(logged.reduce((a, d) => a + sideTotal(state.days[d].events, t), 0) / logged.length) : 0);
-  const wkLoad = avg('training'), wkRest = avg('recovery');
-  const wkPast = wk.filter(d => pastDays.has(d)).length;
+  const wkLoad = avg('training');
+  const bal = useBalance();
+  const inWeek = new Set(wk);
+  const wkAnswered = items.filter(i => i.kind === 'past' && !i.meta?.dump && inWeek.has(i.day)).length;
+  const wkAdded = items.filter(i => i.kind === 'future' && i.board !== '__trash' && inWeek.has(i.day)).length;
   const motto = state.mottos.length ? state.mottos[Math.floor(Date.now() / 864e5) % state.mottos.length] : 'Small, steady, and kind.';
   const h = new Date().getHours(), greet = h < 5 ? 'late night' : h < 12 ? 'good morning' : h < 17 ? 'good afternoon' : 'good evening';
 
@@ -134,9 +137,18 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
       <div style={{ position: 'relative' }}>
         <div className="caps">{now.toLocaleDateString('en', { weekday: 'long' })} · {greet}</div>
         <div className="it motto" {...circle} style={{ fontSize: motto.length > 120 ? 17 : motto.length > 70 ? 19 : 21, lineHeight: 1.35, marginTop: 14, maxWidth: 290, ...circle.style }}>“{motto.replace(/[.”"]+$/, '')}.”</div>
-        <div className="home-stats" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', fontSize: 11.5, color: INK2, marginTop: 14, maxHeight: 36, overflow: 'hidden' }}>
-          <BalanceChip onOpen={onBalance} fallback={<><span>avg <b style={{ color: EMBER }}>{wkLoad}%</b> load</span><span><b style={{ color: SKY }}>{wkRest}%</b> rest</span></>} />
-          <span><b style={{ color: SEPIA }}>{wkPast}</b>/7 written</span><span><b style={{ color: CRIMSON }}>{inbox}</b> to sort</span>
+        <div className="home-stats" style={{ display: 'flex', alignItems: 'baseline', gap: 20, marginTop: 14, whiteSpace: 'nowrap' }}>
+          {([
+            { k: 'present', n: bal.any ? signed(bal.score) : `${wkLoad}%`, w: bal.any ? bal.band.label.toLowerCase() : 'load', c: bal.any ? colour(bal.score) : EMBER, act: onBalance, chev: true },
+            { k: 'past', n: String(wkAnswered), w: 'answered', c: SEPIA, act: () => go('past'), chev: false },
+            { k: 'future', n: String(wkAdded), w: 'added', c: CRIMSON, act: () => go('future'), chev: false },
+          ] as const).map(m => (
+            <button key={m.k} className="press" onClick={m.act} aria-label={`${m.n} ${m.w}`} style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6, flex: 'none' }}>
+              <b className="serif" style={{ fontSize: 22, fontWeight: 500, color: m.c, letterSpacing: '-.01em' }}>{m.n}</b>
+              <span className="it" style={{ fontSize: 14, color: INK2 }}>{m.w}</span>
+              {m.chev && <span style={{ color: INK2, opacity: .6, fontSize: 13 }}>›</span>}
+            </button>
+          ))}
         </div>
       </div>
 
