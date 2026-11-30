@@ -50,8 +50,9 @@ const Trend = ({ b }: { b: Balance }) => {
   );
 };
 
-/** Pulse over the last 28 days: a strip of daily averages (darker gold is a better day), which opens into a heat map of every question.
- *  Drag across it to read any day. */
+/** Pulse over 28 days as a weave: one thread per question (the climbing and the sinking one picked out by name) and a bold thread
+ *  for each day's average. Drag across it to read any day. The small "smoothing" word under it cycles raw, soft and silk. */
+const SMOOTH = [{ id: 'raw', w: 0 }, { id: 'soft', w: 1 }, { id: 'silk', w: 3 }];
 const PulseTrend = () => {
   const { state } = useApp(), qs = state.config.daily_questions, N = 28, today = todayStr();
   const cols = useMemo(() => Array.from({ length: N }, (_, i) => {
@@ -59,46 +60,62 @@ const PulseTrend = () => {
     const k = dstr(d), a = state.days[k]?.answers ?? {}, vals = qs.map(q => a[q.id] || 0), got = vals.filter(Boolean);
     return { day: k, vals, avg: got.length ? got.reduce((x, y) => x + y, 0) / got.length : null };
   }), [state.days, qs, today]);
-  const [open, setOpen] = useState(false), [sel, setSel] = useState<number | null>(null), svg = useRef<SVGSVGElement>(null);
+  const [sm, setSm] = useState(() => { try { const v = Number(localStorage.getItem('omk_pulse_smooth') ?? 1); return v >= 0 && v <= 2 ? v : 1; } catch { return 1; } });
+  const [sel, setSel] = useState<number | null>(null), svg = useRef<SVGSVGElement>(null);
   const logged = cols.filter(c => c.avg !== null), lastIdx = cols.map(c => c.avg !== null).lastIndexOf(true);
   if (!logged.length) return <div className="it" style={{ fontSize: 14, color: INK2 }}>Your pulse over time will show up here after a few evenings.</div>;
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const avg = mean(logged.map(c => c.avg!)), recent = cols.slice(-7).filter(c => c.avg !== null).map(c => c.avg!), before = cols.slice(0, -7).filter(c => c.avg !== null).map(c => c.avg!);
   const delta = recent.length && before.length ? mean(recent) - mean(before) : null;
-  const cur = cols[sel ?? lastIdx], names = qs.map(q => parse(q.prompt).name);
-  const W = 345, L = 76, cw = (W - L) / N, rowH = 12, y0 = 28, H = open ? y0 + qs.length * (rowH + 1.5) + 16 : 18 + 16;
-  const tone = (v: number) => (.12 + (v - 1) / 3 * .88).toFixed(2);
+  const w = SMOOTH[sm].w;
+  const thread = (get: (c: (typeof cols)[number]) => number | null) => cols.map((c, i) => {
+    if (w === 0) return get(c);
+    let s = 0, n = 0; for (let j = -w; j <= w; j++) { const o = cols[i + j], v = o ? get(o) : null; if (v) { s += v; n++; } }
+    return n ? s / n : null;
+  });
+  const threads = qs.map((_, k) => thread(c => c.vals[k] || null)), mid = thread(c => c.avg);
+  const trend = qs.map((_, k) => { const r = cols.slice(-7).map(c => c.vals[k]).filter(Boolean), e = cols.slice(0, -7).map(c => c.vals[k]).filter(Boolean); return r.length && e.length ? mean(r) - mean(e) : 0; });
+  let up = 0, dn = 0; trend.forEach((v, k) => { if (v > trend[up]) up = k; if (v < trend[dn]) dn = k; });
+  const names = qs.map(q => parse(q.prompt).name);
+  const W = 345, x0 = 6, x1 = 252, top = 8, bot = 150, H = 176, xx = (i: number) => x0 + i * (x1 - x0) / (N - 1), yy = (v: number) => bot - (v - 1) / 3 * (bot - top);
+  const path = (xs: (number | null)[], off = 0) => { let d = '', pen = false; xs.forEach((v, i) => { if (v === null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${xx(i).toFixed(1)} ${(yy(v) + off).toFixed(1)}`; pen = true; }); return d; };
   const pick = (e: React.PointerEvent) => {
     const r = svg.current?.getBoundingClientRect(); if (!r) return;
-    const i = Math.floor(((e.clientX - r.left) / r.width * W - L) / cw); if (i >= 0 && i < N) setSel(i);
+    const i = Math.round(((e.clientX - r.left) / r.width * W - x0) / ((x1 - x0) / (N - 1))); if (i >= 0 && i < N) setSel(i);
   };
+  const cur = cols[sel ?? lastIdx], ci = sel ?? lastIdx;
   const mx = cur.avg !== null ? Math.max(...cur.vals) : 0, mn = cur.avg !== null ? Math.min(...cur.vals.filter(Boolean)) : 0;
   const hi = names.filter((_, k) => cur.vals[k] === mx && mx > 0), lo = names.filter((_, k) => cur.vals[k] === mn && mn < mx);
+  // end-of-thread labels, nudged apart
+  const tag = [{ t: 'average', c: GOLD, v: mid.filter(Boolean).at(-1) }, ...(trend[up] >= .25 ? [{ t: names[up], c: SKY, v: threads[up].filter(Boolean).at(-1) }] : []), ...(trend[dn] <= -.25 && dn !== up ? [{ t: names[dn], c: EMBER, v: threads[dn].filter(Boolean).at(-1) }] : [])]
+    .filter(x => x.v).map(x => ({ ...x, y: yy(x.v as number) + 3 })).sort((a, b) => a.y - b.y);
+  tag.forEach((x, i) => { if (i && x.y < tag[i - 1].y + 12) x.y = tag[i - 1].y + 12; });
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
         <b className="serif" style={{ fontSize: 26, fontWeight: 500 }}>{avg.toFixed(1)}</b>
         <span className="it" style={{ fontSize: 15, color: GOLD }}>{pulseWord(avg)}</span>
         {delta !== null && Math.abs(delta) >= .1 && <span style={{ fontSize: 11.5, color: INK2 }}>{delta > 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(1)} this week</span>}
-        <button className="press" onClick={() => setOpen(o => !o)} aria-expanded={open} style={{ marginLeft: 'auto', fontSize: 12, color: INK2 }}>{open ? 'Hide questions' : 'Each question ›'}</button>
       </div>
-      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} onPointerDown={pick} onPointerMove={e => e.buttons || e.pointerType === 'touch' ? pick(e) : undefined} role="img" aria-label="Pulse over the last 28 days" style={{ width: '100%', display: 'block', touchAction: 'pan-y', transition: 'height .3s' }}>
-        <text x="0" y="12" fontSize="9.5" fill={INK2}>pulse</text>
-        {cols.map((c, i) => c.avg === null
-          ? <rect key={c.day} x={L + i * cw + 1} y={0} width={cw - 2} height={18} rx="3" fill="none" stroke={INK} strokeOpacity=".25" strokeDasharray="2 2" />
-          : <rect key={c.day} x={L + i * cw + 1} y={0} width={cw - 2} height={18} rx="3" fill={GOLD} opacity={tone(c.avg)} />)}
-        {open && names.map((nm, k) => (
-          <g key={k} style={{ animation: 'enter .35s both', animationDelay: `${k * 25}ms` }}>
-            <text x="0" y={y0 + k * (rowH + 1.5) + 9.5} fontSize="9.5" fill={INK2}>{nm.length > 15 ? nm.slice(0, 14) + '…' : nm}</text>
-            {cols.map((c, i) => c.vals[k] ? <rect key={i} x={L + i * cw + 1} y={y0 + k * (rowH + 1.5)} width={cw - 2} height={rowH} rx="2" fill={GOLD} opacity={tone(c.vals[k])} /> : <rect key={i} x={L + i * cw + 1} y={y0 + k * (rowH + 1.5)} width={cw - 2} height={rowH} rx="2" fill={INK} opacity=".04" />)}
-          </g>
-        ))}
-        <rect x={L + (sel ?? lastIdx) * cw} y={-1.5} width={cw} height={(open ? y0 + qs.length * (rowH + 1.5) - 1.5 : 18) + 3} rx="3" fill="none" stroke={INK} strokeWidth="1.2" />
-        {['4w', '3w', '2w', '1w', 'today'].map((t, k) => <text key={t} x={k === 4 ? W : L + k * 7 * cw + cw / 2} y={H - 3} textAnchor={k === 4 ? 'end' : 'middle'} fontSize="9" fill={INK2}>{t}</text>)}
+      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} onPointerDown={pick} onPointerMove={e => e.buttons || e.pointerType === 'touch' ? pick(e) : undefined} role="img" aria-label="Pulse over the last 28 days, one thread per question and a bold thread for the daily average" style={{ width: '100%', display: 'block', touchAction: 'pan-y' }}>
+        {[1, 2, 3, 4].map(v => <line key={v} x1={x0} x2={x1} y1={yy(v)} y2={yy(v)} stroke={INK} strokeOpacity=".07" />)}
+        {threads.map((t, k) => k !== up && k !== dn && <path key={k} d={path(t, (k - 4.5) * .8)} fill="none" stroke={GOLD} strokeWidth="1.1" strokeOpacity=".36" strokeLinejoin="round" strokeLinecap="round" />)}
+        {trend[up] >= .25 && <path d={path(threads[up])} fill="none" stroke={SKY} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />}
+        {trend[dn] <= -.25 && dn !== up && <path d={path(threads[dn])} fill="none" stroke={EMBER} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />}
+        <path d={path(mid)} fill="none" stroke="#FBF8F2" strokeWidth="5.5" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={path(mid)} fill="none" stroke={GOLD} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
+        {w === 0 && cols.map((c, i) => c.avg !== null && <circle key={i} cx={xx(i)} cy={yy(c.avg)} r="2" fill={GOLD} />)}
+        <line x1={xx(ci)} x2={xx(ci)} y1={top - 4} y2={bot + 4} stroke={INK} strokeWidth="1" strokeOpacity=".5" />
+        {mid[ci] !== null && <circle cx={xx(ci)} cy={yy(mid[ci]!)} r="3.6" fill="#fff" stroke={GOLD} strokeWidth="1.6" />}
+        {tag.map(x => <text key={x.t} x={x1 + 8} y={x.y} fontSize="10.5" fill={x.c}>{x.t}</text>)}
+        {['4w', '3w', '2w', '1w', 'today'].map((t, k) => <text key={t} x={k === 4 ? x1 : xx(k * 7)} y={H - 5} textAnchor={k === 4 ? 'end' : 'start'} fontSize="9.5" fill={INK2}>{t}</text>)}
       </svg>
       <div className="it" style={{ fontSize: 14.5, lineHeight: 1.45, marginTop: 8, minHeight: 42 }}>
         <b style={{ fontStyle: 'normal', fontWeight: 600 }}>{fromDstr(cur.day).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })}</b>
         {cur.avg === null ? ' · no pulse that evening.' : <> · {cur.avg.toFixed(1)}, {pulseWord(cur.avg).toLowerCase()}.{hi.length > 0 && <> Strongest: {hi.join(', ')}.</>}{lo.length > 0 && <> Gentlest: {lo.join(', ')}.</>}</>}
+      </div>
+      <div style={{ textAlign: 'right', marginTop: 2 }}>
+        <button className="press" aria-label={`Smoothing: ${SMOOTH[sm].id}. Tap to change`} onClick={() => { const n = (sm + 1) % 3; setSm(n); try { localStorage.setItem('omk_pulse_smooth', String(n)); } catch { /* full */ } }} style={{ fontSize: 10.5, color: INK2, opacity: .6, padding: '4px 0 4px 10px', letterSpacing: '.04em' }}>smoothing · {SMOOTH[sm].id}</button>
       </div>
     </div>
   );

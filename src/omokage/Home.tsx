@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { computeBalance } from './balanceMath';
 import { Sym, TabMark } from './Sym';
 import { useNavState } from './nav';
@@ -50,6 +50,17 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
     const v = bals.get(d); if (v === undefined) return undefined;
     const a = Math.abs(v) < 12 ? .07 : .09 + Math.min(Math.abs(v) / 110, 1) * .5;
     return { ['--dtint' as string]: `rgba(${Math.abs(v) < 12 ? '43,50,71' : v < 0 ? '208,122,85' : '111,143,181'},${a.toFixed(2)})` };
+  };
+  // calendar view: the tinted dates, or each evening's ten answers as a small shape
+  const [shapes, setShapes] = useState(() => { try { return localStorage.getItem('omk_cal_view') === 'shapes'; } catch { return false; } });
+  const flip = () => { haptic(6); setShapes(v => { try { localStorage.setItem('omk_cal_view', v ? 'tint' : 'shapes'); } catch { /* full */ } return !v; }); };
+  const qids = state.config.daily_questions.map(q => q.id);
+  const shapeOf = (d: string) => {
+    const a = state.days[d]?.answers; if (!a) return null;
+    const v = qids.map(id => a[id] || 0); if (!v.some(Boolean)) return null;
+    const pts = v.map((x, k) => { const r = 11 * (x || 1) / 4, ang = -Math.PI / 2 + 2 * Math.PI * k / v.length; return `${(12 + r * Math.cos(ang)).toFixed(1)},${(12 + r * Math.sin(ang)).toFixed(1)}`; }).join(' ');
+    const got = v.filter(Boolean), m = got.reduce((x, y) => x + y, 0) / got.length;
+    return { pts, a: .16 + (m - 1) / 3 * .3 };
   };
   const shift = (n: number) => {
     const t = new Date(ym.y, ym.m + n, 1);
@@ -131,7 +142,10 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
             <span className="serif" style={{ fontSize: 18 }}>{first.toLocaleString('en', { month: 'long' })}{ym.y !== now.getFullYear() ? ` ${ym.y}` : ''}</span>
             <button className="press" aria-label="Next month" onClick={() => shift(1)} style={{ width: 28, height: 30, color: INK2, fontSize: 17, opacity: ym.y === now.getFullYear() && ym.m === now.getMonth() ? .25 : 1 }}>›</button>
           </span>
-          <span style={{ display: 'flex', gap: 10, fontSize: 10, color: INK2 }}>
+          <button className="press" onClick={flip} aria-pressed={shapes} aria-label={shapes ? 'Show dates tinted by balance' : 'Show each day as a shape of its pulse'} style={{ width: 30, height: 30, marginLeft: 'auto', marginRight: 4, display: 'grid', placeItems: 'center', opacity: shapes ? 1 : .55 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2.5 15.2,7.6 21,6.8 18.4,12.6 22,17.4 16,17.6 12,22 8.6,17.2 2.6,17 5.6,11.6 2.8,6.4 8.8,7.2" fill={shapes ? 'rgba(200,161,90,.3)' : 'none'} stroke={shapes ? GOLD : INK} strokeWidth="1.4" strokeLinejoin="round" /></svg>
+          </button>
+          <span style={{ display: 'flex', gap: 8, fontSize: 9.5, color: INK2 }}>
             {(['past', 'present', 'future'] as const).map(k => <span key={k} style={{ display: 'flex', alignItems: 'center', gap: 4 }}><i style={{ width: 5, height: 5, borderRadius: 3, background: DOT[k] }} />{k}</span>)}
           </span>
         </div>
@@ -142,7 +156,9 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
             const f = flags(d), fut = d > today;
             return (
               <button key={d} className={`day ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''}`} onClick={() => setSel(d === sel ? null : d)} disabled={fut} style={{ opacity: fut ? .35 : 1 }} aria-label={fromDstr(d).toDateString()}>
-                <span className="n" style={wash(d)}>{+d.slice(8)}</span>
+                {shapes
+                  ? <span className="n g">{(() => { const sh = shapeOf(d); return <svg viewBox="0 0 24 24" aria-hidden="true">{sh ? <polygon points={sh.pts} fill={`rgba(200,161,90,${sh.a.toFixed(2)})`} stroke={GOLD} strokeWidth=".9" strokeLinejoin="round" /> : <circle cx="12" cy="12" r="10.5" fill="none" stroke={INK} strokeOpacity=".08" />}</svg>; })()}<b>{+d.slice(8)}</b></span>
+                  : <span className="n" style={wash(d)}>{+d.slice(8)}</span>}
                 <span className="d">{(['past', 'present', 'future'] as const).map(k => <i key={k} style={{ background: f[k] ? DOT[k] : 'rgba(43,50,71,.10)' }} />)}</span>
               </button>
             );

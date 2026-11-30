@@ -119,6 +119,11 @@ html, body { margin: 0; background: #FAF8F3; overscroll-behavior: none; }
 }
 .omk .day { height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .omk .day .n { width: 26px; height: 22px; border-radius: 11px; display: grid; place-items: center; font-size: 13px; font-variant-numeric: tabular-nums; transition: background-color .2s; background: var(--dtint, transparent); }
+.omk .day .n.g { position: relative; width: 26px; height: 24px; background: none; }
+.omk .day .n.g svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.omk .day .n.g b { position: relative; font-size: 9.5px; font-weight: 500; opacity: .75; }
+.omk .day.sel .n.g { background: rgba(43, 50, 71, .08); color: inherit; box-shadow: 0 0 0 1.2px rgba(43, 50, 71, .45); }
+.omk .day.sel .n.g b { opacity: 1; font-weight: 600; }
 .omk .day.today .n { box-shadow: 0 0 0 1.2px var(--ink); font-weight: 600; }
 .omk .day.sel .n { background: var(--ink); color: #FBFAF7; }
 .omk .day .d { display: flex; gap: 2px; }
