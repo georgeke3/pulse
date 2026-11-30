@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { computeBalance } from './balanceMath';
 import { Sym, TabMark } from './Sym';
 import { useNavState } from './nav';
 import { useApp } from '../store';
@@ -33,6 +35,22 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
   const pastDays = new Set([...ansDays, ...Object.keys(state.days).filter(d => state.days[d]?.note?.trim())]);
   const futDays = new Set(items.filter(i => i.kind === 'future' && i.board !== '__trash').map(i => i.day));
   const flags = (d: string) => ({ past: pastDays.has(d), present: (state.days[d]?.events.length ?? 0) > 0 || Object.keys(state.days[d]?.answers ?? {}).length > 0, future: futDays.has(d) });
+  // each logged day's balance as it stood that night, for the calendar tint (recomputed only when events change)
+  const bals = useMemo(() => {
+    const m = new Map<string, number>();
+    for (let d = 1; d <= dim; d++) {
+      const k = dstr(new Date(ym.y, ym.m, d));
+      if (k > today || !state.days[k]?.events.length) continue;
+      const pt = computeBalance(state.days, k).series.at(-1);
+      if (pt?.logged) m.set(k, Math.round(pt.bal));
+    }
+    return m;
+  }, [state.days, ym.y, ym.m, dim, today]);
+  const wash = (d: string): React.CSSProperties | undefined => {
+    const v = bals.get(d); if (v === undefined) return undefined;
+    const a = Math.abs(v) < 12 ? .07 : .09 + Math.min(Math.abs(v) / 110, 1) * .5;
+    return { ['--dtint' as string]: `rgba(${Math.abs(v) < 12 ? '43,50,71' : v < 0 ? '208,122,85' : '111,143,181'},${a.toFixed(2)})` };
+  };
   const shift = (n: number) => {
     const t = new Date(ym.y, ym.m + n, 1);
     if (t > now) return;                                       // nothing to see in future months
@@ -124,7 +142,7 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
             const f = flags(d), fut = d > today;
             return (
               <button key={d} className={`day ${d === today ? 'today' : ''} ${d === sel ? 'sel' : ''}`} onClick={() => setSel(d === sel ? null : d)} disabled={fut} style={{ opacity: fut ? .35 : 1 }} aria-label={fromDstr(d).toDateString()}>
-                <span className="n">{+d.slice(8)}</span>
+                <span className="n" style={wash(d)}>{+d.slice(8)}</span>
                 <span className="d">{(['past', 'present', 'future'] as const).map(k => <i key={k} style={{ background: f[k] ? DOT[k] : 'rgba(43,50,71,.10)' }} />)}</span>
               </button>
             );
