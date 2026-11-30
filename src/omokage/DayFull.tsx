@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useApp } from '../store';
+import type { Event } from '../types';
 import { TabMark } from "./Sym";
 import { Art, evOrder, evStart } from './Instances';
 import { useItems } from './items';
@@ -10,7 +12,7 @@ import { computeBalance } from './balanceMath';
 import { dstr } from './skins';
 import { useAnswers } from './qa';
 const clip = (n: number): React.CSSProperties => ({ display: '-webkit-box', WebkitLineClamp: n, WebkitBoxOrient: 'vertical', overflow: 'hidden' });
-import { fmtMin, fromDstr, DREAM, EMBER, GOLD, INK2, ROSE, SKY, type Mode, todayStr } from './skins';
+import { fmtMin, fromDstr, DREAM, EMBER, GOLD, INK, INK2, ROSE, SKY, type Mode, todayStr } from './skins';
 
 const Meter = ({ label, pct, color }: { label: string; pct: number; color: string }) => (
   <div style={{ flex: 1, minWidth: 0 }}>
@@ -22,11 +24,22 @@ const Meter = ({ label, pct, color }: { label: string; pct: number; color: strin
     </div>
   </div>
 );
+const Line = ({ e, t, sub }: { e: Event; t: string; sub?: string }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid rgba(43,50,71,.08)' }}>
+    <Art e={e} s={34} />
+    <span style={{ flex: 1, minWidth: 0 }}>
+      <span className="it" style={{ display: 'block', fontSize: 15.5, lineHeight: 1.35, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{t}</span>
+      {sub && <span style={{ display: 'block', fontSize: 12.5, color: INK2, marginTop: 1, overflowWrap: 'anywhere' }}>{sub}</span>}
+    </span>
+  </div>
+);
+const Empty = ({ t }: { t: string }) => <div className="it mute" style={{ fontSize: 14.5, padding: '10px 0' }}>{t}</div>;
 const Sec = ({ t, children }: { t: string; children: React.ReactNode }) => <section style={{ marginTop: 22 }}><div className="caps" style={{ marginBottom: 6 }}>{t}</div>{children}</section>;
 
 /** The whole day on one page, with a way out to each tab. Nested inside Home (Back, not Close). */
 export const DayFull = ({ day, go, onPulse }: { day: string; go: (m: Mode, patch?: Record<string, unknown>) => void; onPulse: (day?: string) => void }) => {
   const { state } = useApp();
+  const [open, setOpen] = useState<'wins' | 'grateful' | 'sleep' | 'pulse' | null>(null);
   const { items } = useItems();
   const answers = useAnswers();
   const sd = state.days[day], d = fromDstr(day);
@@ -56,12 +69,36 @@ export const DayFull = ({ day, go, onPulse }: { day: string; go: (m: Mode, patch
           <Meter label="load" pct={sideTotal(events, 'training')} color={EMBER} />
           <Meter label="rest" pct={sideTotal(events, 'recovery')} color={SKY} />
         </div>
-        <div style={{ display: 'flex', gap: 22, marginTop: 16, alignItems: 'baseline' }}>
-          <span><b className="serif" style={{ fontSize: 22, color: GOLD }}>{wins.length}</b> <span style={{ fontSize: 12, color: INK2 }}>win{wins.length === 1 ? '' : 's'}</span></span>
-          {slept && <span><b className="serif" style={{ fontSize: 22, color: DREAM }}>{loadOf(slept) ?? 0}%</b> <span style={{ fontSize: 12, color: INK2 }}>slept in · quality {Math.round(slept.objectiveIntensity)}</span></span>}
-          {thanks.length > 0 && <span><b className="serif" style={{ fontSize: 22, color: ROSE }}>{thanks.length}</b> <span style={{ fontSize: 12, color: INK2 }}>grateful</span></span>}
-          {avg !== null && <button className="press" onClick={() => onPulse(day)} style={{ textAlign: 'left' }}><b className="serif" style={{ fontSize: 22 }}>{avg.toFixed(1)}</b> <span style={{ fontSize: 12, color: INK2 }}>pulse · {pulseWord(avg)} ›</span></button>}
+        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          {([
+            { k: 'wins', v: String(wins.length), l: wins.length === 1 ? 'win' : 'wins', c: GOLD, on: true },
+            { k: 'grateful', v: String(thanks.length), l: 'grateful', c: ROSE, on: true },
+            { k: 'sleep', v: `${loadOf(slept ?? ({} as Event)) ?? 0}%`, l: 'slept in', c: DREAM, on: !!slept },
+            { k: 'pulse', v: avg !== null ? avg.toFixed(1) : '', l: avg !== null ? pulseWord(avg).toLowerCase() : '', c: INK, on: avg !== null },
+          ] as const).filter(t => t.on).map(t => (
+            <button key={t.k} className="press" onClick={() => setOpen(o => (o === t.k ? null : t.k))} aria-expanded={open === t.k} aria-label={`${t.v} ${t.l}`}
+              style={{ flex: 1, minWidth: 0, textAlign: 'left', padding: '6px 0 8px', borderBottom: `2px solid ${open === t.k ? t.c : 'transparent'}`, opacity: t.k !== 'pulse' && t.v.replace('%', '') === '0' ? .55 : 1 }}>
+              <b className="serif" style={{ display: 'block', fontSize: 26, lineHeight: 1.1, color: t.c, whiteSpace: 'nowrap' }}>{t.v}</b>
+              <span style={{ display: 'block', fontSize: 11.5, color: INK2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.l}</span>
+            </button>
+          ))}
         </div>
+        {open && (
+          <div key={open} style={{ marginTop: 6, animation: 'enter .25s both' }}>
+            {open === 'wins' && (wins.length ? wins.map(e => <Line key={e.id} e={e} t={e.category} sub={e.notes?.trim()} />) : <Empty t="No wins logged this day." />)}
+            {open === 'grateful' && (thanks.length ? thanks.map(e => <Line key={e.id} e={e} t={e.notes?.trim() || e.category} />) : <Empty t="Nothing grateful logged this day." />)}
+            {open === 'sleep' && slept && <Line e={slept} t={`Slept in ${loadOf(slept) ?? 0}%`} sub={`quality ${Math.round(slept.objectiveIntensity)}${slept.notes?.trim() ? ` · ${slept.notes.trim()}` : ''}`} />}
+            {open === 'pulse' && avg !== null && (<>
+              {qs.map((q, k) => (
+                <div key={q.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderBottom: '1px solid rgba(43,50,71,.08)' }}>
+                  <span className="it" style={{ flex: 1, fontSize: 15 }}>{names[k]}</span>
+                  <span style={{ display: 'flex', gap: 3 }}>{[1, 2, 3, 4].map(n => <i key={n} style={{ width: 14, height: 5, borderRadius: 3, background: n <= qv[k] ? GOLD : 'rgba(43,50,71,.10)' }} />)}</span>
+                </div>
+              ))}
+              <button className="press" onClick={() => onPulse(day)} style={{ fontSize: 13, color: INK2, padding: '10px 0' }}>Open this evening’s pulse ›</button>
+            </>)}
+          </div>
+        )}
 
         {avg !== null && (
           <Sec t="the pulse">
