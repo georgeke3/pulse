@@ -4,7 +4,10 @@ import { Art, evOrder, evStart } from './Instances';
 import { useItems } from './items';
 import { loadOf, sideTotal, heat } from './load';
 import { isStim } from './special';
-import { pulseWord } from './Pulse';
+import { parse, pulseWord } from './Pulse';
+import { PulseShape, balRgb } from './PulseShape';
+import { computeBalance } from './balanceMath';
+import { dstr } from './skins';
 import { useAnswers } from './qa';
 const clip = (n: number): React.CSSProperties => ({ display: '-webkit-box', WebkitLineClamp: n, WebkitBoxOrient: 'vertical', overflow: 'hidden' });
 import { fmtMin, fromDstr, DREAM, EMBER, GOLD, INK2, ROSE, SKY, type Mode, todayStr } from './skins';
@@ -30,6 +33,13 @@ export const DayFull = ({ day, go, onPulse }: { day: string; go: (m: Mode, patch
   const events = [...(sd?.events ?? [])].sort((a, b) => (evOrder(a) ?? 1e4) - (evOrder(b) ?? 1e4));
   const stim = events.filter(e => isStim(e.type)), wins = events.filter(e => e.type === 'win'), thanks = events.filter(e => e.type === 'gratitude'), slept = events.find(e => e.type === 'sleep');
   const vals = Object.values(sd?.answers ?? {}), avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  const qs = state.config.daily_questions, qv = qs.map(q => sd?.answers?.[q.id] ?? 0), names = qs.map(q => parse(q.prompt).name);
+  const wk = qs.map(() => [] as number[]);
+  for (let i = 1; i <= 7; i++) { const k = fromDstr(day); k.setDate(k.getDate() - i); const a = state.days[dstr(k)]?.answers; if (a) qs.forEach((q, j) => { if (a[q.id]) wk[j].push(a[q.id]); }); }
+  const wkVals = wk.some(a => a.length) ? wk.map(a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0)) : null;
+  const bal = sd?.events.length ? computeBalance(state.days, day).series.at(-1) : undefined;
+  const hi = Math.max(...qv), lo = Math.min(...qv.filter(Boolean));
+  const strong = names.filter((_, k) => qv[k] === hi && hi > 0), gentle = names.filter((_, k) => qv[k] === lo && lo < hi);
   const note = sd?.note?.trim() ?? '', ans = answers.filter(a => a.day === day);
   const fut = items.filter(i => i.kind === 'future' && i.board !== '__trash' && i.day === day);
   const empty = !stim.length && !wins.length && !thanks.length && !slept && !note && !ans.length && !fut.length && avg === null;
@@ -52,6 +62,17 @@ export const DayFull = ({ day, go, onPulse }: { day: string; go: (m: Mode, patch
           {thanks.length > 0 && <span><b className="serif" style={{ fontSize: 22, color: ROSE }}>{thanks.length}</b> <span style={{ fontSize: 12, color: INK2 }}>grateful</span></span>}
           {avg !== null && <button className="press" onClick={() => onPulse(day)} style={{ textAlign: 'left' }}><b className="serif" style={{ fontSize: 22 }}>{avg.toFixed(1)}</b> <span style={{ fontSize: 12, color: INK2 }}>pulse · {pulseWord(avg)} ›</span></button>}
         </div>
+
+        {avg !== null && (
+          <Sec t="the pulse">
+            <button className="press" onClick={() => onPulse(day)} aria-label="Open this evening's pulse" style={{ display: 'block', width: '100%', textAlign: 'left' }}>
+              <PulseShape vals={qv} names={names} against={wkVals} rgb={balRgb(bal?.logged ? bal.bal : undefined)} />
+              <div className="it" style={{ fontSize: 13.5, color: INK2, textAlign: 'center', marginTop: 2, lineHeight: 1.4 }}>
+                {strong.length > 0 && <>Strongest: {strong.slice(0, 3).join(', ')}.</>}{gentle.length > 0 && <> Gentlest: {gentle.slice(0, 3).join(', ')}.</>}{wkVals && <span style={{ display: 'block', fontSize: 11, marginTop: 2 }}>dashed line · the week before</span>}
+              </div>
+            </button>
+          </Sec>
+        )}
 
         {stim.length > 0 && (
           <Sec t="the day">
