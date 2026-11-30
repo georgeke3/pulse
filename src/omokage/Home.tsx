@@ -136,8 +136,8 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
 
       <div style={{ position: 'relative' }}>
         <div className="caps">{now.toLocaleDateString('en', { weekday: 'long' })} · {greet}</div>
-        <div className="it motto" {...circle} style={{ fontSize: motto.length > 120 ? 17 : motto.length > 70 ? 19 : 21, lineHeight: 1.35, marginTop: 14, maxWidth: 290, ...circle.style }}>“{motto.replace(/[.”"]+$/, '')}.”</div>
-        <div className="home-stats" style={{ display: 'flex', alignItems: 'baseline', gap: 20, marginTop: 14, whiteSpace: 'nowrap' }}>
+        <div className="it motto" {...circle} style={{ fontSize: motto.length > 120 ? 17 : motto.length > 70 ? 19 : 21, lineHeight: 1.35, marginTop: 10, maxWidth: 290, ...circle.style }}>“{motto.replace(/[.”"]+$/, '')}.”</div>
+        <div className="home-stats" style={{ display: 'flex', alignItems: 'baseline', gap: 20, marginTop: 8, whiteSpace: 'nowrap' }}>
           {([
             { k: 'present', n: bal.any ? signed(bal.score) : `${wkLoad}%`, w: bal.any ? bal.band.label.toLowerCase() : 'load', c: bal.any ? colour(bal.score) : EMBER, act: onBalance, chev: true },
             { k: 'past', n: String(wkAnswered), w: 'answered', c: SEPIA, act: () => go('past'), chev: false },
@@ -236,8 +236,8 @@ export const Home = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<
             </div>) : null },
           { key: 'optional', node: (
             <div>
-              <div className="caps" style={{ marginTop: 12, marginBottom: 0, opacity: .75 }}>if you feel like it</div>
-              <button className="todo" onClick={() => setMore(true)} aria-label={`If you feel like it, ${optional.length} things`} style={{ height: 40, borderBottom: 0 }}>
+              <div className="caps" style={{ marginTop: 6, marginBottom: 0, opacity: .75 }}>if you feel like it</div>
+              <button className="todo" onClick={() => setMore(true)} aria-label={`If you feel like it, ${optional.length} things`} style={{ height: 36, borderBottom: 0 }}>
                 <span style={{ width: 26, display: 'grid', placeItems: 'center' }}><Sym n="wisp" on={optional.every(r => r.done)} s={16} o={.7} /></span>
                 <span className="it" style={{ fontSize: 14, flex: 1, minWidth: 0, color: INK2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{optional.filter(r => !r.done).map(r => r.label).join(' · ') || 'All done'}</span>
                 <span className="caps" style={{ fontSize: 9 }}>{optional.filter(r => !r.done).length} of {optional.length}</span>

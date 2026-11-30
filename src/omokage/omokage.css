@@ -106,7 +106,7 @@ html, body { margin: 0; background: #FAF8F3; overscroll-behavior: none; }
 /* Home calendar */
 /* Home is a fixed budget: the calendar is always the same height (4, 5 or 6 week rows share it), the motto is clamped, rows are single-line.
    Heights scale with the screen (svh) so a shorter phone shrinks everything instead of pushing the lists off the bottom. */
-.omk .cal { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: auto; grid-auto-rows: 1fr; height: calc(18px + clamp(132px, 21.2svh, 180px)); }
+.omk .cal { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: auto; grid-auto-rows: 1fr; height: calc(18px + clamp(132px, 21.2svh, 212px)); }
 .omk .motto { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 @media (max-height: 760px) { .omk .motto { -webkit-line-clamp: 2; } }
 @media (max-height: 720px) {
