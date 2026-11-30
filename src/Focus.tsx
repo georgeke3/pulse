@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 import { format, subDays, addDays, eachDayOfInterval } from 'date-fns';
 import { Check, X, RotateCcw, Undo2, Zap, Play, Square, Loader2 } from 'lucide-react';
 import { useApp } from './store';
-import { generateText } from './gemini';
+import { generateText } from './claude';
 import { cloudConfigured } from './cloudClient';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -76,7 +76,7 @@ export const FocusView = ({ onBack }: { onBack: () => void }) => {
   };
 
   const fetchLifeBlurb = async () => {
-    if (!state.geminiKey && !cloudConfigured) return;
+    if (!state.anthropicKey && !cloudConfigured) return;
     setLoadingBlurb(true);
 
     const now = new Date();
@@ -125,7 +125,7 @@ export const FocusView = ({ onBack }: { onBack: () => void }) => {
     `;
 
     try {
-      const text = await generateText(prompt, state.geminiKey);
+      const text = await generateText(prompt, state.anthropicKey);
       setJournalGrounding(text.trim());
     } catch (e) {
       console.error("Failed to generate focus blurb", e);

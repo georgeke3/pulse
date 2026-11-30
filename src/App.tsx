@@ -936,17 +936,17 @@ const MottoLibraryModal = ({ onClose, onSelect }: { onClose: () => void, onSelec
 };
 
 const SettingsView = () => {
-  const { state, updateGeminiKey, updateSystemPrompt, addStreakCategory, deleteStreakCategory, importState, cloud } = useApp();
-  const [key, setKey] = useState(state.geminiKey || '');
+  const { state, updateAnthropicKey, updateSystemPrompt, addStreakCategory, deleteStreakCategory, importState, cloud } = useApp();
+  const [key, setKey] = useState(state.anthropicKey || '');
   const [showKey, setShowKey] = useState(false);
   const [keyCopied, setKeyCopied] = useState(false);
   const [prompt, setPrompt] = useState(state.systemPrompt || '');
   const [newStreakCat, setNewStreakCategory] = useState('');
 
   const save = () => {
-    updateGeminiKey(key);
+    updateAnthropicKey(key);
     updateSystemPrompt(prompt);
-    alert(cloud.enabled ? 'Settings saved. Your Gemini key stays on this device only.' : 'Settings saved locally.');
+    alert(cloud.enabled ? 'Settings saved. Your Anthropic key stays on this device only.' : 'Settings saved locally.');
   };
 
   const [backup, setBackup] = useState<(BuiltBackup & { message: string }) | null>(null);
@@ -1037,7 +1037,7 @@ const SettingsView = () => {
         )}
 
         <div className="space-y-3">
-          <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Gemini API Key</label>
+          <label className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">Anthropic API Key</label>
           <div className="flex gap-2">
             <input
               type="text"
@@ -1162,7 +1162,7 @@ const SettingsView = () => {
                   className="mt-2 w-full h-40 p-3 rounded-xl bg-white border border-gray-200 font-mono text-[10px]"
                 />
               </details>
-              <p className="text-[10px] font-bold text-gray-400">Your Gemini API key is never included in backups.</p>
+              <p className="text-[10px] font-bold text-gray-400">Your Anthropic API key is never included in backups.</p>
             </div>
           )}
         </div>

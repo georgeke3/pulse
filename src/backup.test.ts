@@ -26,7 +26,7 @@ const sampleState = (): AppState & { futureField: { keep: boolean } } => ({
   },
   mottos: ['Steady', 'Slow is smooth'],
   streakCategories: ['No Sugar'],
-  geminiKey: 'SECRET-KEY-123',
+  anthropicKey: 'SECRET-KEY-123',
   systemPrompt: 'I am George.',
   coachingHistory: [
     {
@@ -61,7 +61,7 @@ describe('backup export', () => {
     expect(parsed.streakCategories).toEqual(s.streakCategories);
     expect(parsed.coachingHistory).toEqual(s.coachingHistory);
     expect(parsed.systemPrompt).toBe('I am George.');
-    expect(parsed.geminiKey).toBeUndefined();
+    expect(parsed.anthropicKey).toBeUndefined();
   });
 
   it('exports fields added to the state in the future', () => {
@@ -86,3 +86,4 @@ describe('backup import', () => {
     expect(parsed.systemPrompt).toBeUndefined();
   });
 });
+

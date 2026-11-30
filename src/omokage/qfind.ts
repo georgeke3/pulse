@@ -1,7 +1,7 @@
 // Finding a question: by the words in it, or by how you feel. "numb", "off", "wired" aren't in any question, so a small
 // lexicon maps a feeling to the things its questions are about (and to the bank themes that tend to hold them).
-// If that comes up thin, Gemini can pick from the bank. It is sent only your phrase and the bank, never your entries.
-import { generateText } from '../gemini';
+// If that comes up thin, Claude can pick from the bank. It is sent only your phrase and the bank, never your entries.
+import { generateText } from '../claude';
 import { ALLQ, type Q } from './qa';
 
 /** [words that name the feeling, stems that appear in fitting questions, themes that lean toward it] */
@@ -34,8 +34,8 @@ export const findQuestions = (query: string, pool: Q[] = ALLQ): Q[] => {
   return scored.sort((a, b) => b.s - a.s).map(x => x.q).slice(0, 24);
 };
 
-/** Ask Gemini to choose up to six questions for a feeling. Only the phrase and the question bank leave the device. */
-export const pickWithGemini = async (query: string, localKey?: string): Promise<Q[]> => {
+/** Ask Claude to choose up to six questions for a feeling. Only the phrase and the question bank leave the device. */
+export const pickWithClaude = async (query: string, localKey?: string): Promise<Q[]> => {
   const list = ALLQ.map(q => `${q.id} | ${q.text}`).join('\n');
   const prompt = `Someone writing in a private journal describes how they feel right now: "${query.slice(0, 120)}".
 From the list below, choose up to 6 reflective questions that would help them most in that state. Prefer gentle, honest questions over clinical ones, and a mix of ways in.
@@ -43,8 +43,9 @@ Reply with ONLY a JSON array of the chosen ids, nothing else.
 
 ${list}`;
   const text = await generateText(prompt, localKey);
-  const m = text.match(/\[[\s\S]*?\]/); if (!m) throw new Error('Gemini gave no list.');
-  const ids: unknown = JSON.parse(m[0]); if (!Array.isArray(ids)) throw new Error('Gemini gave no list.');
+  const m = text.match(/\[[\s\S]*?\]/); if (!m) throw new Error('Claude gave no list.');
+  const ids: unknown = JSON.parse(m[0]); if (!Array.isArray(ids)) throw new Error('Claude gave no list.');
   const byId = new Map(ALLQ.map(q => [q.id, q]));
   return ids.map(i => byId.get(String(i).trim())).filter((q): q is Q => !!q).slice(0, 6);
 };
+

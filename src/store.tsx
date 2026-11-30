@@ -186,7 +186,7 @@ const INITIAL_STATE: AppState = {
   days: {},
   mottos: [],
   streakCategories: [],
-  geminiKey: '',
+  anthropicKey: '',
   systemPrompt: '',
   coachingHistory: []
 };
@@ -240,7 +240,7 @@ interface AppContextType {
   deleteMotto: (motto: string) => void;
   addStreakCategory: (category: string) => void;
   deleteStreakCategory: (category: string) => void;
-  updateGeminiKey: (key: string) => void;
+  updateAnthropicKey: (key: string) => void;
   updateSystemPrompt: (prompt: string) => void;
   updateMotto: (oldMotto: string, newMotto: string) => void;
   getBanisterScore: (date: Date) => number;
@@ -268,7 +268,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           days: parsed.days || {},
           mottos: parsed.mottos || [],
           streakCategories: parsed.streakCategories || [],
-          geminiKey: parsed.geminiKey || '',
+          anthropicKey: parsed.anthropicKey || '',
           systemPrompt: parsed.systemPrompt || '',
           coachingHistory: parsed.coachingHistory || [], 
           config: DEFAULT_CONFIG 
@@ -586,8 +586,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
 
 
-  const updateGeminiKey = (geminiKey: string) => {
-    setState(prev => ({ ...prev, geminiKey }));
+  const updateAnthropicKey = (anthropicKey: string) => {
+    setState(prev => ({ ...prev, anthropicKey }));
   };
 
   const updateSystemPrompt = (systemPrompt: string) => {
@@ -687,7 +687,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         streakCategories: parsed.streakCategories,
         coachingHistory: parsed.coachingHistory,
         systemPrompt: parsed.systemPrompt ?? prev.systemPrompt,
-        geminiKey: parsed.geminiKey ?? prev.geminiKey,
+        anthropicKey: parsed.anthropicKey ?? prev.anthropicKey,
         config: DEFAULT_CONFIG
       }));
       return { ok: true, counts: countState(parsed) };
@@ -806,7 +806,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       deleteMotto, 
       addStreakCategory,
       deleteStreakCategory,
-      updateGeminiKey, 
+      updateAnthropicKey, 
       updateSystemPrompt,
       updateMotto, 
       saveCoachingReport, 

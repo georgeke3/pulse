@@ -14,7 +14,7 @@ import type { AppState, CoachingReport, DayData } from './types';
 export const BACKUP_FORMAT_VERSION = 2;
 
 /** Secrets that must never end up in a backup file that might be shared. Re-enter after restoring. */
-const EXCLUDED_KEYS: readonly string[] = ['geminiKey'];
+const EXCLUDED_KEYS: readonly string[] = ['anthropicKey'];
 
 export interface BackupCounts {
   days: number;
@@ -43,7 +43,7 @@ export interface ParsedBackup {
   coachingHistory: CoachingReport[];
   /** undefined when the file does not contain it (so the current value is kept on import) */
   systemPrompt?: string;
-  geminiKey?: string;
+  anthropicKey?: string;
 }
 
 type CountableState = {
@@ -127,7 +127,7 @@ export const parseBackup = (text: string): ParsedBackup => {
     streakCategories: strings(raw.streakCategories),
     coachingHistory: Array.isArray(raw.coachingHistory) ? (raw.coachingHistory as CoachingReport[]) : [],
     systemPrompt: typeof raw.systemPrompt === 'string' ? raw.systemPrompt : undefined,
-    geminiKey: typeof raw.geminiKey === 'string' && raw.geminiKey ? raw.geminiKey : undefined,
+    anthropicKey: typeof raw.anthropicKey === 'string' && raw.anthropicKey ? raw.anthropicKey : undefined,
   };
 };
 
@@ -144,7 +144,7 @@ export const buildBackup = (state: AppState, now: Date = new Date()): BuiltBacku
       formatVersion: BACKUP_FORMAT_VERSION,
       exportedAt: now.toISOString(),
       counts,
-      note: 'geminiKey is intentionally not included.',
+      note: 'anthropicKey is intentionally not included.',
     },
   };
   const json = JSON.stringify(payload, null, 2);
@@ -220,3 +220,4 @@ export const copyText = async (text: string): Promise<boolean> => {
     return false;
   }
 };
+

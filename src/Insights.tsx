@@ -10,7 +10,7 @@ import { useApp } from './store';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { Sparkles, Loader2, AlertCircle, History, Clock, X, Trash2 } from 'lucide-react';
-import { generateText } from './gemini';
+import { generateText } from './claude';
 import { cloudConfigured } from './cloudClient';
 import type { TruthUtility } from './types';
 
@@ -219,8 +219,8 @@ const AICoach = () => {
   const [mode, setMode] = useState<'Standard' | 'Action Plan' | 'Philosophical'>('Standard');
 
   const generateInsight = async () => {
-    if (!state.geminiKey && !cloudConfigured) {
-      setError("Please add your Gemini API Key in Settings (Calendar tab) first.");
+    if (!state.anthropicKey && !cloudConfigured) {
+      setError("Please add your Claude API Key in Settings (Calendar tab) first.");
       return;
     }
 
@@ -252,7 +252,7 @@ const AICoach = () => {
       };
     }).filter(d => d !== null);
 
-    // Get past feedback to help Gemini learn
+    // Get past feedback to help Claude learn
     const pastReports = state.coachingHistory.slice(0, 3).map(r => ({
       date: r.date,
       coaching: r.content,
@@ -306,7 +306,7 @@ const AICoach = () => {
     `;
 
     try {
-      const text = await generateText(prompt, state.geminiKey);
+      const text = await generateText(prompt, state.anthropicKey);
       
       if (!text) throw new Error("No response from AI.");
       
@@ -315,7 +315,7 @@ const AICoach = () => {
       setCurrentReportId(id);
     } catch (e: any) {
       console.error(e);
-      setError(e.message || "Failed to connect to Gemini API. Check your key and internet.");
+      setError(e.message || "Failed to connect to Claude API. Check your key and internet.");
     } finally {
       setLoading(false);
     }

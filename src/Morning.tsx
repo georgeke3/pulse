@@ -3,7 +3,7 @@ import { useState, useRef } from 'react';
 import { format, subDays, addDays, eachDayOfInterval } from 'date-fns';
 import { Sparkles, Play, Square, Check, Loader2, Zap, X } from 'lucide-react';
 import { useApp } from './store';
-import { generateText } from './gemini';
+import { generateText } from './claude';
 import { cloudConfigured } from './cloudClient';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -59,8 +59,8 @@ export const MorningView = ({ onBack }: { onBack: () => void }) => {
   };
 
   const startMorning = async () => {
-    if (!state.geminiKey && !cloudConfigured) {
-      alert("Please add your Gemini API Key in Settings first.");
+    if (!state.anthropicKey && !cloudConfigured) {
+      alert("Please add your Claude API Key in Settings first.");
       return;
     }
     setPhase('grounding');
@@ -124,7 +124,7 @@ export const MorningView = ({ onBack }: { onBack: () => void }) => {
     `;
 
     try {
-      const text = await generateText(prompt, state.geminiKey);
+      const text = await generateText(prompt, state.anthropicKey);
       const cleanText = text.replace(/```json|```/g, '').trim();
       const parsed = JSON.parse(cleanText);
       

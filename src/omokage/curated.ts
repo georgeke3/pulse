@@ -1,9 +1,9 @@
-// The curated question: once a day Gemini reads your last week (day notes, event notes, answers, how loaded and rested you were,
+// The curated question: once a day Claude reads your last week (day notes, event notes, answers, how loaded and rested you were,
 // yesterday weighted most) and writes one question that follows a thread from it. Cached per day so it stays put.
 // Offline, signed out, or with nothing written recently, nothing is shown and the regular question carries the slot.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../store';
-import { generateText } from '../gemini';
+import { generateText } from '../claude';
 import { sideTotal } from './load';
 import { isText } from './special';
 import { useAnswers, type Answer } from './qa';
@@ -56,7 +56,7 @@ Reply with only the question.
 THEIR LAST WEEK
 ${digest}`;
   const q = clean(await generateText(prompt, localKey));
-  if (!q) throw new Error('Gemini did not return a usable question.');
+  if (!q) throw new Error('Claude did not return a usable question.');
   return q;
 };
 
@@ -67,7 +67,7 @@ export const useCurated = (day: string, avoid: string[]) => {
   const [text, setText] = useState<string | null>(() => readCurated(day));
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const running = useRef(false), tried = useRef(false);
-  const live = useRef({ days: state.days, answers, avoid, key: state.geminiKey }); live.current = { days: state.days, answers, avoid, key: state.geminiKey };
+  const live = useRef({ days: state.days, answers, avoid, key: state.anthropicKey }); live.current = { days: state.days, answers, avoid, key: state.anthropicKey };
 
   const make = useCallback(async (again?: string) => {
     if (running.current) return;
@@ -76,10 +76,11 @@ export const useCurated = (day: string, avoid: string[]) => {
     if (!digest) return;
     running.current = true; setBusy(true); setErr('');
     try { const q = await writeQuestion(digest, again ? [again, ...av] : av, key); writeCurated(day, q); setText(q); }
-    catch (e) { const m = e instanceof Error ? e.message : ''; console.error('curated question', e); if (!/No Gemini key|Sign in/i.test(m)) setErr(m ? `Could not write one: ${m.slice(0, 220)}` : 'Could not write one just now.'); }
+    catch (e) { const m = e instanceof Error ? e.message : ''; console.error('curated question', e); if (!/No Claude key|Sign in/i.test(m)) setErr(m ? `Could not write one: ${m.slice(0, 220)}` : 'Could not write one just now.'); }
     finally { running.current = false; setBusy(false); }
   }, [day]);
 
   useEffect(() => { if (!text && !tried.current) { tried.current = true; void make(); } }, [text, make]);
   return { text, busy, err, retry: () => void make(text ?? undefined) };
 };
+

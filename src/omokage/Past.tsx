@@ -5,7 +5,7 @@ import { useItems } from './items';
 import { useNavState } from './nav';
 import { ALLQ, THEMES, TOPICS, qid, randomQ, useAnchorStatus, useAnswers, useTonight, type Answer, type Q } from './qa';
 import { TIER_LABEL, useRhythm, type Status } from './rhythm';
-import { findQuestions, pickWithGemini } from './qfind';
+import { findQuestions, pickWithClaude } from './qfind';
 import { useCurated } from './curated';
 import { Budget } from './Budget';
 import { useApp } from '../store';
@@ -56,7 +56,7 @@ const Questions = ({ answeredToday, seen, onPick }: { answeredToday: Set<string>
   const asQ = (s: Status): Q => ({ id: s.a.id, theme: s.a.theme, text: s.a.text });
   const themes = ['All', ...(due.length ? ['Due'] : []), 'Anchors', ...THEMES];
   const found = qr.trim() ? findQuestions(qr).slice(0, 15) : null;
-  const ask = async () => { const f = qr.trim(); if (!f || busy) return; setBusy(true); setGerr(''); try { setGem({ for: f, list: await pickWithGemini(f, state.geminiKey) }); } catch (e) { setGerr(e instanceof Error ? e.message : 'Could not reach Gemini.'); } finally { setBusy(false); } };
+  const ask = async () => { const f = qr.trim(); if (!f || busy) return; setBusy(true); setGerr(''); try { setGem({ for: f, list: await pickWithClaude(f, state.anthropicKey) }); } catch (e) { setGerr(e instanceof Error ? e.message : 'Could not reach Claude.'); } finally { setBusy(false); } };
   const list = found ?? (theme === 'All' ? ALLQ : theme === 'Due' ? due.map(asQ) : theme === 'Anchors' ? [...anchors].sort((a, b) => a.due.localeCompare(b.due)).map(asQ) : ALLQ.filter(q => q.theme === theme));
   const row = (q: Q) => {
     const st = byId.get(q.id);
@@ -91,9 +91,9 @@ const Questions = ({ answeredToday, seen, onPick }: { answeredToday: Set<string>
       <div className="scroll grow" style={{ position: 'relative', margin: '0 -24px', padding: '0 24px 12px' }}>
         {found && (
           <div style={{ padding: '2px 0 8px' }}>
-            <button className="chip press" onClick={ask} disabled={busy} style={{ height: 34, fontSize: 13 }}>{busy ? 'Asking Gemini…' : gem && gem.for === qr.trim() ? 'Ask Gemini again' : 'Not quite? Ask Gemini to find ones that fit'}</button>
+            <button className="chip press" onClick={ask} disabled={busy} style={{ height: 34, fontSize: 13 }}>{busy ? 'Asking Claude…' : gem && gem.for === qr.trim() ? 'Ask Claude again' : 'Not quite? Ask Claude to find ones that fit'}</button>
             {gerr && <p className="cm-err" style={{ marginTop: 6 }}>{gerr}</p>}
-            {!list.length && !gem && <p className="cm-note">Nothing matches yet. Try a feeling word, or ask Gemini.</p>}
+            {!list.length && !gem && <p className="cm-note">Nothing matches yet. Try a feeling word, or ask Claude.</p>}
           </div>
         )}
         {found && gem && gem.for === qr.trim() && gem.list.length > 0 && (
@@ -323,3 +323,4 @@ export const Past = () => {
     </div>
   );
 };
+

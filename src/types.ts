@@ -79,7 +79,7 @@ export interface AppState {
   days: Record<string, DayData>;
   mottos: string[];
   streakCategories: string[];
-  geminiKey?: string;
+  anthropicKey?: string;
   systemPrompt?: string;
   coachingHistory: CoachingReport[];
 }
