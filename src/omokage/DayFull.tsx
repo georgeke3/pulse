@@ -9,6 +9,8 @@ import { loadOf, sideTotal, heat } from './load';
 import { isStim } from './special';
 import { parse, pulseWord } from './Pulse';
 import { PulseShape, balRgb } from './PulseShape';
+import { GhostChip } from './GhostChip';
+import { ghostFor } from './ghosts';
 import { computeBalance } from './balanceMath';
 import { dstr } from './skins';
 import { useAnswers } from './qa';
@@ -121,6 +123,7 @@ export const DayFull = ({ day, go, onPulse, focus }: { day: string; go: (m: Mode
                 {strong.length > 0 && <>Strongest: {strong.slice(0, 3).join(', ')}.</>}{gentle.length > 0 && <> Gentlest: {gentle.slice(0, 3).join(', ')}.</>}{wkVals && <span style={{ display: 'block', fontSize: 11, marginTop: 2 }}>dashed line · the week before</span>}
               </div>
             </button>
+            {ghostFor(qv) && <div style={{ marginTop: 10 }}><GhostChip m={ghostFor(qv)} center /></div>}
           </Sec>
         )}
 

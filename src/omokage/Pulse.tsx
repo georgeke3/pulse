@@ -5,6 +5,8 @@ import { haptic } from './haptics';
 import { ActionBar } from './Actions';
 import { useSwipe } from './swipe';
 import { Sheet } from './Sheet';
+import { GhostChip } from './GhostChip';
+import { ghostFor } from './ghosts';
 import { DUSK, GOLD, INK, INK2, dayNow, dstr, fromDstr, todayStr } from './skins';
 
 const ASK: Record<string, string> = {
@@ -106,6 +108,7 @@ const Recap = ({ title, ans, onEdit, onBack, onClose }: { title: string; ans: Re
   const wavg = weekAvg.length ? weekAvg.reduce((a, b) => a + b, 0) / weekAvg.length : null;
   const delta = wavg === null ? null : avg - wavg;
   const word = pulseWord(avg);
+  const ghost = ghostFor(vals);
   const names = qs.map(q => parse(q.prompt).name);
   const max = Math.max(...vals), min = Math.min(...vals.filter(Boolean));
   const strongest = names.filter((_, k) => vals[k] === max && max > 0), gentlest = names.filter((_, k) => vals[k] === min && min < max);
@@ -140,6 +143,7 @@ const Recap = ({ title, ans, onEdit, onBack, onClose }: { title: string; ans: Re
       <div className="it" style={{ position: 'relative', textAlign: 'center', fontSize: 14, color: INK2, lineHeight: 1.5, padding: '0 24px 14px' }}>
         {strongest.length > 0 && <>Strongest: {strongest.join(', ')}.<br /></>}{gentlest.length > 0 && <>Gentlest: {gentlest.join(', ')}.</>}
       </div>
+      {ghost && <div style={{ position: 'relative', paddingBottom: 14 }}><GhostChip m={ghost} center /></div>}
       </div>
       <div style={{ position: 'relative', padding: '0 18px calc(var(--bot) + 8px)' }}>
         <button className="ink-btn it press" onClick={onClose} style={{ width: '100%', height: 54, fontSize: 16 }}>Rest well</button>

@@ -1,4 +1,5 @@
 import type { AppState, CoachingReport, DayData, Duration, Event, EventType } from './types';
+import { ghostForAnswers } from './omokage/ghosts';
 
 /**
  * Cloud sync engine (pure logic, no React / browser globals so it can be tested in Node).
@@ -33,6 +34,8 @@ export interface DayRow {
   answers: Record<string, number>;
   note: string | null;
   motto: string | null;
+  /** Ghost Pokémon matched to the shape of a complete evening pulse (dex number), else null. Derived, never edited. */
+  ghost: number | null;
 }
 
 export interface ReportRow {
@@ -174,7 +177,7 @@ export const stateToRows = (core: SyncCore): Rows => {
     });
     const answers = d.answers ?? {};
     if (Object.keys(answers).length > 0 || d.note || d.motto) {
-      days[day] = { day, answers, note: d.note || null, motto: d.motto || null };
+      days[day] = { day, answers, note: d.note || null, motto: d.motto || null, ghost: ghostForAnswers(answers)?.ghost.dex ?? null };
     }
   }
 
@@ -337,7 +340,7 @@ export const pullRows = async (api: Api): Promise<Rows> => {
     };
   }
   for (const r of dy) {
-    rows.days[r.day] = { day: r.day, answers: r.answers ?? {}, note: r.note ?? null, motto: r.motto ?? null };
+    rows.days[r.day] = { day: r.day, answers: r.answers ?? {}, note: r.note ?? null, motto: r.motto ?? null, ghost: r.ghost ?? null };
   }
   for (const r of rp) {
     rows.reports[r.id] = {
