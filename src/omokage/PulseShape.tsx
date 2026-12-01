@@ -10,10 +10,10 @@ export const PulseShape = ({ vals, names, against: refVals, rgb = '200,161,90', 
   return (
     <svg viewBox={labels ? `0 0 ${W} ${H}` : `${cx - R - 3} ${cy - R - 3} ${2 * R + 6} ${2 * R + 6}`} style={{ width: '100%', height: labels ? undefined : '100%', display: 'block' }} role="img" aria-label="That evening's answers">
       {[1, 2, 3, 4].map(v => <polygon key={v} points={poly(() => v)} fill="none" stroke={INK} strokeWidth=".6" opacity={v < 4 ? .08 : .2} />)}
+      {ghost && <g><title>{ghostLine(ghost)}</title><defs><radialGradient id="gfade"><stop offset="0" stopColor="#fff" /><stop offset=".55" stopColor="#fff" stopOpacity=".9" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient><mask id="gmask"><circle cx={cx} cy={cy} r={R * .8} fill="url(#gfade)" /></mask></defs><image href={ghostImg(ghost.ghost)} x={cx - R * .8} y={cy - R * .8} width={R * 1.6} height={R * 1.6} mask="url(#gmask)" opacity=".5" preserveAspectRatio="xMidYMid slice" style={{ mixBlendMode: 'multiply' }} /></g>}
       {refVals && <polygon points={poly(k => refVals[k] || 0)} fill="none" stroke="#8A8FA3" strokeWidth="1" strokeDasharray="3 3" />}
       <polygon points={poly(k => vals[k] || 0)} fill={`rgba(${rgb},.26)`} stroke={`rgb(${rgb})`} strokeWidth="1.4" strokeLinejoin="round" />
       {vals.map((v, k) => { if (!v) return null; const [x, y] = pt(k, v); return <circle key={k} cx={x} cy={y} r={labels ? 3 : 0} fill="#fff" stroke={`rgb(${rgb})`} strokeWidth="1.3" />; })}
-      {ghost && <g><title>{ghostLine(ghost)}</title><clipPath id={`gc${ghost.ghost.dex}`}><circle cx={cx} cy={cy} r={R / 4 * .9} /></clipPath><image href={ghostImg(ghost.ghost)} x={cx - R / 4 * .9} y={cy - R / 4 * .9} width={R / 2 * .9} height={R / 2 * .9} clipPath={`url(#gc${ghost.ghost.dex})`} preserveAspectRatio="xMidYMid slice" /><circle cx={cx} cy={cy} r={R / 4 * .9} fill="none" stroke={`rgb(${rgb})`} strokeWidth="1.3" /></g>}
       {labels && names.map((nm, k) => {
         const [x, y] = pt(k, 4, R + 12), c = Math.cos(ang(k));
         return <text key={k} x={x} y={y + 3} textAnchor={Math.abs(c) < .2 ? 'middle' : c > 0 ? 'start' : 'end'} fontSize="9" fill="#646B7E">{nm}</text>;
