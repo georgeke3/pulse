@@ -1,5 +1,6 @@
 import { INK } from './skins';
-import { ghostImg, ghostLine, type GhostMatch } from './ghosts';
+import { type GhostMatch } from './ghosts';
+import { GhostBack } from './GhostBack';
 
 /** One evening's ten answers as a radar: rings at 1–4, an optional dashed reference, labels around the edge. */
 export const PulseShape = ({ vals, names, against: refVals, rgb = '200,161,90', labels = true, ghost = null }: { vals: number[]; names: string[]; against?: number[] | null; rgb?: string; labels?: boolean; ghost?: GhostMatch | null }) => {
@@ -10,7 +11,7 @@ export const PulseShape = ({ vals, names, against: refVals, rgb = '200,161,90', 
   return (
     <svg viewBox={labels ? `0 0 ${W} ${H}` : `${cx - R - 3} ${cy - R - 3} ${2 * R + 6} ${2 * R + 6}`} style={{ width: '100%', height: labels ? undefined : '100%', display: 'block' }} role="img" aria-label="That evening's answers">
       {[1, 2, 3, 4].map(v => <polygon key={v} points={poly(() => v)} fill="none" stroke={INK} strokeWidth=".6" opacity={v < 4 ? .08 : .2} />)}
-      {ghost && <g><title>{ghostLine(ghost)}</title><defs><radialGradient id="gfade"><stop offset="0" stopColor="#fff" /><stop offset=".55" stopColor="#fff" stopOpacity=".9" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient><mask id="gmask"><circle cx={cx} cy={cy} r={R * .8} fill="url(#gfade)" /></mask></defs><image href={ghostImg(ghost.ghost)} x={cx - R * .8} y={cy - R * .8} width={R * 1.6} height={R * 1.6} mask="url(#gmask)" opacity=".5" preserveAspectRatio="xMidYMid slice" style={{ mixBlendMode: 'multiply' }} /></g>}
+      {ghost && <GhostBack m={ghost} cx={cx} cy={cy} R={R} />}
       {refVals && <polygon points={poly(k => refVals[k] || 0)} fill="none" stroke="#8A8FA3" strokeWidth="1" strokeDasharray="3 3" />}
       <polygon points={poly(k => vals[k] || 0)} fill={`rgba(${rgb},.26)`} stroke={`rgb(${rgb})`} strokeWidth="1.4" strokeLinejoin="round" />
       {vals.map((v, k) => { if (!v) return null; const [x, y] = pt(k, v); return <circle key={k} cx={x} cy={y} r={labels ? 3 : 0} fill="#fff" stroke={`rgb(${rgb})`} strokeWidth="1.3" />; })}

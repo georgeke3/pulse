@@ -5,7 +5,8 @@ import { haptic } from './haptics';
 import { ActionBar } from './Actions';
 import { useSwipe } from './swipe';
 import { Sheet } from './Sheet';
-import { ghostFor, ghostImg, ghostLine } from './ghosts';
+import { ghostFor, ghostLine } from './ghosts';
+import { GhostBack } from './GhostBack';
 import { DUSK, GOLD, INK, INK2, dayNow, dstr, fromDstr, todayStr } from './skins';
 
 const ASK: Record<string, string> = {
@@ -133,7 +134,7 @@ const Recap = ({ title, ans, onEdit, onBack, onClose }: { title: string; ans: Re
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
         <svg viewBox="0 0 393 380" preserveAspectRatio="xMidYMid meet" style={{ width: '100%', height: '100%' }} aria-label="Tonight's answers">
           {[1, 2, 3, 4].map(v => <polygon key={v} points={poly(() => v)} fill="none" stroke={INK} strokeWidth=".6" opacity={v < 4 ? .08 : .2} />)}
-          {ghost && <g><title>{ghostLine(ghost)}</title><defs><radialGradient id="gfade"><stop offset="0" stopColor="#fff" /><stop offset=".55" stopColor="#fff" stopOpacity=".9" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient><mask id="gmask"><circle cx={cx} cy={cy} r={R * .8} fill="url(#gfade)" /></mask></defs><image href={ghostImg(ghost.ghost)} x={cx - R * .8} y={cy - R * .8} width={R * 1.6} height={R * 1.6} mask="url(#gmask)" opacity=".5" preserveAspectRatio="xMidYMid slice" style={{ mixBlendMode: 'multiply', animation: 'enter .8s .2s both' }} /></g>}
+          {ghost && <GhostBack m={ghost} cx={cx} cy={cy} R={R} />}
           {wavg !== null && <polygon points={poly(k => week[k])} fill="none" stroke={DUSK} strokeWidth="1" strokeDasharray="3 3" />}
           <polygon points={poly(k => vals[k])} fill="rgba(200,161,90,.22)" stroke={GOLD} strokeWidth="1.4" style={{ animation: 'enter .6s both' }} />
           {vals.map((v, k) => { const [x, y] = pt(k, v); return <circle key={k} cx={x} cy={y} r="4" fill="#fff" stroke={GOLD} strokeWidth="1.4" />; })}

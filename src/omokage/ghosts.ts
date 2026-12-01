@@ -96,8 +96,8 @@ export const ghostFor = (vals: number[]): GhostMatch | null => {
 };
 export const ghostForAnswers = (a: Record<string, number> | undefined | null): GhostMatch | null =>
   a ? ghostFor(GHOST_ORDER.map(id => a[id])) : null;
-/** The one-line caption that names the match: "shape match · Pumpkaboo #710 · about 1 in 20 evenings". */
+/** The one-line caption that names the match and how rare it is: "shape match · Pumpkaboo · common · about 1 in 20 evenings". */
 export const ghostLine = (m: GhostMatch): string => {
   const g = m.ghost, per = g.per ? (g.per >= 1000 ? Math.round(g.per / 100) * 100 : Math.round(g.per / 10) * 10 || g.per) : null;
-  return `${m.exact ? 'shape match' : 'close to'} · ${g.name} #${g.dex}${g.tier === 'legendary' ? ' · legendary' : per ? ` · about 1 in ${per} evenings` : ''}`;
+  return `${m.exact ? 'shape match' : 'close to'} · ${g.name} · ${g.tier}${g.tier !== 'legendary' && per ? ` · about 1 in ${per} evenings` : ''}`;
 };
