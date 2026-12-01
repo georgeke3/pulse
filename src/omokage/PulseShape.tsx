@@ -9,7 +9,7 @@ export const PulseShape = ({ vals, names, against: refVals, rgb = '200,161,90', 
   const pt = (k: number, v: number, r = R) => [cx + r * v / 4 * Math.cos(ang(k)), cy + r * v / 4 * Math.sin(ang(k))];
   const poly = (f: (k: number) => number) => Array.from({ length: n }, (_, k) => pt(k, f(k)).map(z => z.toFixed(1)).join(',')).join(' ');
   return (
-    <svg viewBox={labels ? `0 0 ${W} ${H}` : `${cx - R - 3} ${cy - R - 3} ${2 * R + 6} ${2 * R + 6}`} style={{ width: '100%', height: labels ? undefined : '100%', display: 'block' }} role="img" aria-label="That evening's answers">
+    <svg viewBox={labels ? `0 0 ${W} ${H}` : `${cx - R - 3} ${cy - R - 3} ${2 * R + 6} ${2 * R + 6}`} style={{ width: '100%', height: labels ? undefined : '100%', display: 'block', pointerEvents: ghost ? 'none' : undefined }} role="img" aria-label="That evening's answers">
       {[1, 2, 3, 4].map(v => <polygon key={v} points={poly(() => v)} fill="none" stroke={INK} strokeWidth=".6" opacity={v < 4 ? .08 : .2} />)}
       {ghost && <GhostBack m={ghost} cx={cx} cy={cy} R={R} />}
       {refVals && <polygon points={poly(k => refVals[k] || 0)} fill="none" stroke="#8A8FA3" strokeWidth="1" strokeDasharray="3 3" />}

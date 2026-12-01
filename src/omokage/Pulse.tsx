@@ -132,7 +132,7 @@ const Recap = ({ title, ans, onEdit, onBack, onClose }: { title: string; ans: Re
         </div>
       </div>
       <div style={{ position: 'relative', flex: 1, minHeight: 0 }}>
-        <svg viewBox="0 0 393 380" preserveAspectRatio="xMidYMid meet" style={{ width: '100%', height: '100%' }} aria-label="Tonight's answers">
+        <svg viewBox="0 0 393 380" preserveAspectRatio="xMidYMid meet" style={{ width: '100%', height: '100%', pointerEvents: ghost ? 'none' : undefined }} aria-label="Tonight's answers">
           {[1, 2, 3, 4].map(v => <polygon key={v} points={poly(() => v)} fill="none" stroke={INK} strokeWidth=".6" opacity={v < 4 ? .08 : .2} />)}
           {ghost && <GhostBack m={ghost} cx={cx} cy={cy} R={R} />}
           {wavg !== null && <polygon points={poly(k => week[k])} fill="none" stroke={DUSK} strokeWidth="1" strokeDasharray="3 3" />}
