@@ -5,8 +5,7 @@ import { haptic } from './haptics';
 import { ActionBar } from './Actions';
 import { useSwipe } from './swipe';
 import { Sheet } from './Sheet';
-import { GhostChip } from './GhostChip';
-import { ghostFor } from './ghosts';
+import { ghostFor, ghostImg, ghostLine } from './ghosts';
 import { DUSK, GOLD, INK, INK2, dayNow, dstr, fromDstr, todayStr } from './skins';
 
 const ASK: Record<string, string> = {
@@ -136,14 +135,15 @@ const Recap = ({ title, ans, onEdit, onBack, onClose }: { title: string; ans: Re
           {[1, 2, 3, 4].map(v => <polygon key={v} points={poly(() => v)} fill="none" stroke={INK} strokeWidth=".6" opacity={v < 4 ? .08 : .2} />)}
           {wavg !== null && <polygon points={poly(k => week[k])} fill="none" stroke={DUSK} strokeWidth="1" strokeDasharray="3 3" />}
           <polygon points={poly(k => vals[k])} fill="rgba(200,161,90,.22)" stroke={GOLD} strokeWidth="1.4" style={{ animation: 'enter .6s both' }} />
+          {ghost && <g><title>{ghostLine(ghost)}</title><clipPath id="ghc"><circle cx={cx} cy={cy} r={R / 4 * .92} /></clipPath><image href={ghostImg(ghost.ghost)} x={cx - R / 4 * .92} y={cy - R / 4 * .92} width={R / 2 * .92} height={R / 2 * .92} clipPath="url(#ghc)" preserveAspectRatio="xMidYMid slice" style={{ animation: 'enter .6s .2s both' }} /><circle cx={cx} cy={cy} r={R / 4 * .92} fill="none" stroke={GOLD} strokeWidth="1.4" /></g>}
           {vals.map((v, k) => { const [x, y] = pt(k, v); return <circle key={k} cx={x} cy={y} r="4" fill="#fff" stroke={GOLD} strokeWidth="1.4" />; })}
           {names.map((nm, k) => { const [x, y] = pt(k, 5.1); return <text key={k} x={x} y={y + 3} fontSize="9.5" textAnchor="middle" fill={INK2} fontFamily="Inter, sans-serif" onClick={() => onEdit(k)} style={{ cursor: 'pointer' }}>{nm}</text>; })}
         </svg>
       </div>
       <div className="it" style={{ position: 'relative', textAlign: 'center', fontSize: 14, color: INK2, lineHeight: 1.5, padding: '0 24px 14px' }}>
         {strongest.length > 0 && <>Strongest: {strongest.join(', ')}.<br /></>}{gentlest.length > 0 && <>Gentlest: {gentlest.join(', ')}.</>}
+        {ghost && <span style={{ display: 'block', fontSize: 11.5, marginTop: 6, animation: 'enter .5s .3s both' }}>{ghostLine(ghost)}</span>}
       </div>
-      {ghost && <div style={{ position: 'relative', paddingBottom: 14 }}><GhostChip m={ghost} center /></div>}
       </div>
       <div style={{ position: 'relative', padding: '0 18px calc(var(--bot) + 8px)' }}>
         <button className="ink-btn it press" onClick={onClose} style={{ width: '100%', height: 54, fontSize: 16 }}>Rest well</button>

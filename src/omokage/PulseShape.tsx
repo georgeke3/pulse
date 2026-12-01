@@ -1,7 +1,8 @@
 import { INK } from './skins';
+import { ghostImg, ghostLine, type GhostMatch } from './ghosts';
 
 /** One evening's ten answers as a radar: rings at 1–4, an optional dashed reference, labels around the edge. */
-export const PulseShape = ({ vals, names, against: refVals, rgb = '200,161,90', labels = true }: { vals: number[]; names: string[]; against?: number[] | null; rgb?: string; labels?: boolean }) => {
+export const PulseShape = ({ vals, names, against: refVals, rgb = '200,161,90', labels = true, ghost = null }: { vals: number[]; names: string[]; against?: number[] | null; rgb?: string; labels?: boolean; ghost?: GhostMatch | null }) => {
   const W = 340, H = 250, cx = W / 2, cy = H / 2, R = 78, n = vals.length;
   const ang = (k: number) => -Math.PI / 2 + 2 * Math.PI * k / n;
   const pt = (k: number, v: number, r = R) => [cx + r * v / 4 * Math.cos(ang(k)), cy + r * v / 4 * Math.sin(ang(k))];
@@ -12,6 +13,7 @@ export const PulseShape = ({ vals, names, against: refVals, rgb = '200,161,90', 
       {refVals && <polygon points={poly(k => refVals[k] || 0)} fill="none" stroke="#8A8FA3" strokeWidth="1" strokeDasharray="3 3" />}
       <polygon points={poly(k => vals[k] || 0)} fill={`rgba(${rgb},.26)`} stroke={`rgb(${rgb})`} strokeWidth="1.4" strokeLinejoin="round" />
       {vals.map((v, k) => { if (!v) return null; const [x, y] = pt(k, v); return <circle key={k} cx={x} cy={y} r={labels ? 3 : 0} fill="#fff" stroke={`rgb(${rgb})`} strokeWidth="1.3" />; })}
+      {ghost && <g><title>{ghostLine(ghost)}</title><clipPath id={`gc${ghost.ghost.dex}`}><circle cx={cx} cy={cy} r={R / 4 * .9} /></clipPath><image href={ghostImg(ghost.ghost)} x={cx - R / 4 * .9} y={cy - R / 4 * .9} width={R / 2 * .9} height={R / 2 * .9} clipPath={`url(#gc${ghost.ghost.dex})`} preserveAspectRatio="xMidYMid slice" /><circle cx={cx} cy={cy} r={R / 4 * .9} fill="none" stroke={`rgb(${rgb})`} strokeWidth="1.3" /></g>}
       {labels && names.map((nm, k) => {
         const [x, y] = pt(k, 4, R + 12), c = Math.cos(ang(k));
         return <text key={k} x={x} y={y + 3} textAnchor={Math.abs(c) < .2 ? 'middle' : c > 0 ? 'start' : 'end'} fontSize="9" fill="#646B7E">{nm}</text>;

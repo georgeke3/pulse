@@ -9,8 +9,7 @@ import { loadOf, sideTotal, heat } from './load';
 import { isStim } from './special';
 import { parse, pulseWord } from './Pulse';
 import { PulseShape, balRgb } from './PulseShape';
-import { GhostChip } from './GhostChip';
-import { ghostFor } from './ghosts';
+import { ghostFor, ghostLine } from './ghosts';
 import { computeBalance } from './balanceMath';
 import { dstr } from './skins';
 import { useAnswers } from './qa';
@@ -118,12 +117,11 @@ export const DayFull = ({ day, go, onPulse, focus }: { day: string; go: (m: Mode
         {avg !== null && (
           <Sec t="the pulse">
             <button className="press" onClick={() => onPulse(day)} aria-label="Open this evening's pulse" style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-              <PulseShape vals={qv} names={names} against={wkVals} rgb={balRgb(bal?.logged ? bal.bal : undefined)} />
+              <PulseShape vals={qv} names={names} against={wkVals} rgb={balRgb(bal?.logged ? bal.bal : undefined)} ghost={ghostFor(qv)} />
               <div className="it" style={{ fontSize: 13.5, color: INK2, textAlign: 'center', marginTop: 2, lineHeight: 1.4 }}>
-                {strong.length > 0 && <>Strongest: {strong.slice(0, 3).join(', ')}.</>}{gentle.length > 0 && <> Gentlest: {gentle.slice(0, 3).join(', ')}.</>}{wkVals && <span style={{ display: 'block', fontSize: 11, marginTop: 2 }}>dashed line · the week before</span>}
+                {strong.length > 0 && <>Strongest: {strong.slice(0, 3).join(', ')}.</>}{gentle.length > 0 && <> Gentlest: {gentle.slice(0, 3).join(', ')}.</>}{wkVals && <span style={{ display: 'block', fontSize: 11, marginTop: 2 }}>dashed line · the week before</span>}{ghostFor(qv) && <span style={{ display: 'block', fontSize: 11, marginTop: 2 }}>{ghostLine(ghostFor(qv)!)}</span>}
               </div>
             </button>
-            {ghostFor(qv) && <div style={{ marginTop: 10 }}><GhostChip m={ghostFor(qv)} center /></div>}
           </Sec>
         )}
 
