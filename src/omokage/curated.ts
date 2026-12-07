@@ -1,5 +1,6 @@
-// The curated question: once a day Claude reads your last week (day notes, event notes, answers, how loaded and rested you were,
-// yesterday weighted most) and writes one question that follows a thread from it. Cached per day so it stays put.
+// The curated question: once a day Claude reads your last three days (day notes, event notes, answers, how loaded and rested you were,
+// yesterday weighted most) and writes one question that follows a thread from it. Three days, not a week: with a week the loudest
+// subject kept winning, and the app's own earlier questions were read as the person's thoughts, so it asked about the same thing again. Cached per day so it stays put.
 // Offline, signed out, or with nothing written recently, nothing is shown and the regular question carries the slot.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../store';
@@ -14,17 +15,18 @@ const KEY = (d: string) => `omk_curated_${d}`;
 export const readCurated = (d: string): string | null => { try { return (JSON.parse(localStorage.getItem(KEY(d)) || 'null') as { text: string } | null)?.text ?? null; } catch { return null; } };
 const writeCurated = (d: string, text: string) => { try { localStorage.setItem(KEY(d), JSON.stringify({ text, at: new Date().toISOString() })); } catch { /* private mode */ } };
 
+const DIGEST_DAYS = 3;
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const back = (d: string, n: number) => { const t = fromDstr(d); t.setDate(t.getDate() - n); return dstr(t); };
 
-/** What the last seven days looked like, as plain text for the prompt. Returns '' when there is nothing written to go on. */
+/** What the last three days looked like, as plain text for the prompt. Returns '' when there is nothing written to go on. */
 export const buildDigest = (days: AppState['days'], answers: Answer[], today: string): string => {
   const out: string[] = []; let words = 0;
-  for (let n = 0; n < 7; n++) {
+  for (let n = 0; n < DIGEST_DAYS; n++) {
     const d = back(today, n), day = days[d], ev = day?.events ?? [], ans = answers.filter(a => a.day === d);
     const note = day?.note?.trim() ?? '';
     const evNotes = ev.filter(e => e.notes?.trim()).slice(0, 6).map(e => `- ${e.category}${isText(e.type) ? '' : ` (${e.type === 'training' ? 'load' : e.type === 'recovery' ? 'rest' : e.type}, intensity ${Math.round(e.objectiveIntensity)}/10)`}: ${clip(e.notes!.trim(), 220)}`);
-    const aLines = ans.slice(0, 3).map(a => `- Q: ${a.question || 'free writing'}\n  A: ${clip(a.body.trim(), 400)}`);
+    const aLines = ans.slice(0, 3).map(a => `- You wrote${a.question ? ` (replying to a prompt: "${clip(a.question, 120)}")` : ''}: ${clip(a.body.trim(), 400)}`);
     if (!note && !evNotes.length && !aLines.length && !ev.length) continue;
     const label = n === 0 ? 'TODAY' : n === 1 ? 'YESTERDAY (most important)' : fromDstr(d).toLocaleDateString('en', { weekday: 'long' });
     const stats = ev.length ? `load ${sideTotal(ev, 'training')}%, rest ${sideTotal(ev, 'recovery')}%` : 'nothing logged';
@@ -45,7 +47,9 @@ export const writeQuestion = async (digest: string, avoid: string[], localKey?: 
 
 Rules:
 - Exactly one question, 25 words or fewer, plain and warm, in the second person.
-- Follow a thread that keeps coming up, or something left unresolved. Yesterday matters most.
+- Follow what is most unresolved in what they wrote themselves, the thing they are still turning over, not the subject they wrote about most. Yesterday matters most.
+- The prompts quoted in parentheses were written by this app, not by them. Their words are the evidence; do not treat an earlier prompt as their interest.
+- Variety matters: if the recent questions below keep returning to one subject (a project, an app, work), choose a different thread from their notes, such as family, body, people or feelings, even when that subject is the loudest.
 - Be specific to their week, but do not quote their notes back, diagnose, give advice, or compliment.
 - No therapy-speak and no stacking two questions in one.
 - Do not repeat or closely echo any of these recent questions:
@@ -53,7 +57,7 @@ ${avoid.slice(0, 30).map(q => `  * ${q}`).join('\n') || '  (none)'}
 
 Reply with only the question.
 
-THEIR LAST WEEK
+THEIR LAST THREE DAYS
 ${digest}`;
   const q = clean(await generateText(prompt, localKey));
   if (!q) throw new Error('Claude did not return a usable question.');
