@@ -3,6 +3,7 @@ import { useNavState } from './nav';
 import { ActionBar } from './Actions';
 import { MottoEditor } from './MottoEditor';
 import { Sheet } from './Sheet';
+import { ReminderSettings } from './ReminderSettings';
 import { haptic } from './haptics';
 import { INK2, dayNow, getCutoff, setCutoff } from './skins';
 
@@ -27,6 +28,7 @@ export const Settings = ({ onClose, onChanged }: { onClose: () => void; onChange
         <div className="it" style={{ fontSize: 14.5, lineHeight: 1.5, color: INK2 }}>
           Anything you log before {hour(cut)} still counts toward the day before. Right now that makes today {today.toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}.
         </div>
+        <ReminderSettings />
         <div className="caps" style={{ margin: '28px 0 6px' }}>home</div>
         <button className="todo press" onClick={() => setMottos(true)} style={{ height: 52 }}>
           <span className="it" style={{ fontSize: 16, flex: 1, textAlign: 'left' }}>Edit mottos</span><span style={{ color: INK2 }}>›</span>

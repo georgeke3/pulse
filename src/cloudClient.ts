@@ -12,6 +12,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
 export const cloudConfigured = Boolean(url && key);
+export const functionsUrl = (name: string) => `${url?.replace(/\/+$/, '')}/functions/v1/${name}`;
 export const cloud: Cloud | null = url && key ? createCloud({ url, key, storage: window.localStorage }) : null;
 
 const noSubscribe = () => () => {};
