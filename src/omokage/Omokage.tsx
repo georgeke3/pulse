@@ -16,6 +16,7 @@ import { BalanceSheet, PulseTrendSheet } from './Balance';
 import { NavBar } from './NavBar';
 import { nav, useNavInfo, useNavState } from './nav';
 import { useApp } from '../store';
+import { refreshSub, useBadge } from './reminders';
 import './omokage.css';
 
 const TABS: { m: Mode; label: string }[] = [{ m: 'home', label: 'Home' }, { m: 'past', label: 'Past' }, { m: 'present', label: 'Present' }, { m: 'future', label: 'Future' }];
@@ -42,11 +43,15 @@ const Inner = () => {
     }
   }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { warmArt(); }, []);
+  useBadge();
+  const nq = state.config.daily_questions.length;
   const [pulse, setPulse] = useNavState<{ day?: string } | null>('app.pulse', null);
   const [settings, setSettings] = useNavState('app.settings', false);
   const [balance, setBalance] = useNavState('app.balance', false);
   const [trend, setTrend] = useNavState('app.pulsetrend', false);
   const [tick, setTick] = useState(0);
+  // keep the reminder service's copy of this device current (time zone, day cutoff)
+  useEffect(() => { void refreshSub(nq).catch(() => undefined); }, [nq, tick]);
   const [dump, setDump] = useNavState('app.dump', false);
   // jump to a place with its state preset (a day's full page, an answer, a pin…); ‹ returns here exactly
   const go = (m: Mode, patch?: Record<string, unknown>) => { haptic(6); nav.go(m, patch); };

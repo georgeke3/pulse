@@ -11,7 +11,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], maximumFileSizeToCacheInBytes: 6 * 1024 * 1024 },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], maximumFileSizeToCacheInBytes: 6 * 1024 * 1024, importScripts: ['push-sw.js'] },
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'icons.svg'],
       manifest: {
         name: 'Omokage',
