@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { addImage, dropImages, useImg, type ImgRef } from './images';
 import { Mic } from './Mic';
 import { flushDictation, useDictation } from './dictation';
+import { clipImageSrcs, fetchClipImage } from './clipImage';
 import { Sheet } from './Sheet';
 import { INK2, type Mode } from './skins';
 
@@ -34,38 +35,31 @@ export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initia
     catch { setNote('Could not read that image.'); }
     setBusy(false);
   };
-  /** Images on the clipboard: a real image, or an <img>/URL pointing at one (copied from a web page). */
-  const clipImages = async (): Promise<Blob[]> => {
+  /** Images on the clipboard: a real image, or an <img>/URL pointing at one (copied from a web page
+   *  or app — often an extensionless CDN link, fetched via clipImage like iOS does for text-box paste).
+   *  `sawLink` says a link was there but no image could be fetched from it. */
+  const clipImages = async (): Promise<{ files: Blob[]; sawLink: boolean }> => {
     const out: Blob[] = [];
+    let sawLink = false;
     for (const it of await navigator.clipboard.read()) {
       const ty = it.types.find(x => x.startsWith('image/'));
       if (ty) { out.push(await it.getType(ty)); continue; }
       const html = it.types.includes('text/html') ? await (await it.getType('text/html')).text() : '';
       const txt = it.types.includes('text/plain') ? (await (await it.getType('text/plain')).text()).trim() : '';
-      const src = html.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] || (/^https?:\/\/\S+\.(png|jpe?g|gif|webp|heic)(\?\S*)?$/i.test(txt) ? txt : '');
-      if (src) { try { const r = await fetch(src); const bl = await r.blob(); if (bl.type.startsWith('image/')) out.push(bl); } catch { /* blocked by the site: skip */ } }
+      for (const src of clipImageSrcs(html, txt)) {
+        sawLink = true;
+        const bl = await fetchClipImage(src);
+        if (bl) { out.push(bl); break; }
+      }
     }
-    return out;
+    return { files: out, sawLink };
   };
-  /** The same paste the long-press menu does: the browser itself turns a copied web image into a real file (clipboard.read() often sees only a link). null = not available here. */
-  const nativePaste = () => new Promise<File[] | null>(res => {
-    const d = document.createElement('div'); d.contentEditable = 'true'; d.setAttribute('aria-hidden', 'true');
-    d.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
-    let done = false; const end = (v: File[] | null) => { if (done) return; done = true; d.remove(); res(v); };
-    d.addEventListener('paste', e => {
-      e.preventDefault(); const cd = e.clipboardData;
-      end([...(cd?.files ?? []), ...[...(cd?.items ?? [])].filter(i => i.kind === 'file').map(i => i.getAsFile()).filter((f): f is File => !!f)].filter((f, k, all) => f.type.startsWith('image/') && all.indexOf(f) === k));
-    });
-    document.body.appendChild(d); d.focus();
-    let ok = false; try { ok = document.execCommand('paste'); } catch { /* not allowed here */ }
-    if (!ok) end(null); else setTimeout(() => end([]), 30000);
-  });
   const pasteBtn = async () => {
     setNote(''); setClip(null);
     try {
-      const nat = await nativePaste();
-      const files: Blob[] = nat ?? await clipImages();
-      if (files.length) await attach(files); else setNote('No image on the clipboard. (Copied text? Long-press the text box and Paste.)');
+      const { files, sawLink } = await clipImages();
+      if (files.length) await attach(files);
+      else setNote(sawLink ? 'Couldn’t fetch the image at that link. Long-press the text box and choose Paste instead.' : 'No image on the clipboard. (Copied text? Long-press the text box and Paste.)');
     } catch (e) {
       const n = (e as Error)?.name;
       setNote(n === 'NotAllowedError' ? 'Tap “Paste” when your phone asks. Or long-press the text box and choose Paste.' : `Couldn’t read the clipboard${n ? ` (${n})` : ''}. Long-press the text box and choose Paste.`);
@@ -81,7 +75,7 @@ export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initia
       try {
         const p = await navigator.permissions?.query({ name: 'clipboard-read' as PermissionName });
         if (p?.state !== 'granted' || document.visibilityState !== 'visible') return;
-        const f = await clipImages();
+        const { files: f } = await clipImages();
         if (off || !f.length || sessionStorage.getItem('omk_clip') === sig(f[0])) return;
         setClip(f[0]);
       } catch { /* not allowed to look: stay quiet */ }
@@ -92,8 +86,19 @@ export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initia
   }, [photos]); // eslint-disable-line react-hooks/exhaustive-deps
   const takeClip = (add: boolean) => { if (!clip) return; try { sessionStorage.setItem('omk_clip', sig(clip)); } catch { /* ignore */ } const c = clip; setClip(null); if (add) void attach([c]); };
   const onPaste = (e: React.ClipboardEvent) => {
+    if (!photos) return;
     const files = [...e.clipboardData.files, ...[...e.clipboardData.items].filter(i => i.kind === 'file').map(i => i.getAsFile()).filter((f): f is File => !!f)].filter((f, k, all) => f.type.startsWith('image/') && all.indexOf(f) === k);
-    if (photos && files.length) { e.preventDefault(); void attach(files); }
+    if (files.length) { e.preventDefault(); void attach(files); return; }
+    // copied <img> HTML with no file attached: fetch the picture instead of pasting markup.
+    // A bare link pasted as text stays text — saving a link is a normal capture.
+    const srcs = clipImageSrcs(e.clipboardData.getData('text/html'), '');
+    if (srcs.length) {
+      e.preventDefault();
+      void (async () => {
+        for (const src of srcs) { const bl = await fetchClipImage(src); if (bl) { await attach([bl]); return; } }
+        setNote('Couldn’t fetch the image at that link.');
+      })();
+    }
   };
   const removeImg = (id: string) => { setImgs(v => v.filter(x => x.id !== id)); void dropImages([id]); };
   const cancelNow = () => { clearDraft(); if (photos) void dropImages(imgs.map(x => x.id).filter(id => !(initialImages ?? []).some(i => i.id === id))); onCancel(); };
