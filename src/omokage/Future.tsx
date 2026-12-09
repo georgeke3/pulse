@@ -348,7 +348,7 @@ export const Future = () => {
 
   const target = here === ROOT || here === TRASH ? INBOX : here, targetName = nameOf(target, byId);
   const sheet = typing && (
-    <Typing mode="future" photos initialImages={pre} label={`future · ${targetName.toLowerCase()}`} prompt={target === INBOX ? 'An idea, a link, a question. It waits in the inbox.' : `Into ${targetName}: an idea, a link, a question.`} placeholder="What if…"
+    <Typing mode="future" photos low initialImages={pre} label={`future · ${targetName.toLowerCase()}`} prompt={target === INBOX ? 'An idea, a link, a question. It waits in the inbox.' : `Into ${targetName}: an idea, a link, a question.`} placeholder="What if…"
       onCancel={() => { void dropImages(pre.map(x => x.id)); setPre([]); setTyping(false); }}
       onSave={(t, _tags, imgs) => { add({ kind: 'future', body: t, board: target, meta: imgs.length ? { images: imgs } : undefined }); setPre([]); setTyping(false); }} />
   );
