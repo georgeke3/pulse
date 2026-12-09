@@ -2,6 +2,7 @@ import { navLabels, useNavState } from './nav';
 import { keepScroll } from './scrollKeep';
 import { Drg, Sym, DrgFit } from './Sym';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Belt, Fly } from './Art';
 import { addImage, copyImages, dropImages, useImg, type ImgRef } from './images';
 import { imgsOf, useItems, type Item } from './items';
@@ -347,8 +348,10 @@ export const Future = () => {
   const flag = (i: Item) => { const { flag: f, ...m } = (i.meta ?? {}) as Record<string, unknown>; const a = classify(i); update(i.id, { meta: f ? m : { ...m, flag: { at: new Date().toISOString(), kind: a.kind, size: sizeOf(a, { kids }) } } }); };
 
   const target = here === ROOT || here === TRASH ? INBOX : here, targetName = nameOf(target, byId);
+  // iOS only raises the keyboard for focus inside the tap gesture: mount the sheet synchronously, then focus in the same handler
+  const openCapture = () => { flushSync(() => setTyping(true)); document.querySelector<HTMLTextAreaElement>('[data-typing-autofocus]')?.focus({ preventScroll: true }); };
   const sheet = typing && (
-    <Typing mode="future" photos initialImages={pre} label={`future · ${targetName.toLowerCase()}`} prompt={target === INBOX ? 'An idea, a link, a question. It waits in the inbox.' : `Into ${targetName}: an idea, a link, a question.`} placeholder="What if…"
+    <Typing mode="future" photos low autoFocus initialImages={pre} label={`future · ${targetName.toLowerCase()}`} prompt={target === INBOX ? 'An idea, a link, a question. It waits in the inbox.' : `Into ${targetName}: an idea, a link, a question.`} placeholder="What if…"
       onCancel={() => { void dropImages(pre.map(x => x.id)); setPre([]); setTyping(false); }}
       onSave={(t, _tags, imgs) => { add({ kind: 'future', body: t, board: target, meta: imgs.length ? { images: imgs } : undefined }); setPre([]); setTyping(false); }} />
   );
@@ -390,7 +393,7 @@ export const Future = () => {
         <div ref={keepScroll(`future:${board}:a`)} className="scroll grow" style={{ position: 'relative', margin: '6px -24px 0', padding: '0 24px 16px' }}>
           <Grid shots={shots} onOpen={k => setView({ shots, start: k })} />
         </div>
-        <Capture label="Save an idea, link or question…" onTap={() => setTyping(true)} onPhotos={takePhotos} />
+        <Capture label="Save an idea, link or question…" onTap={openCapture} onPhotos={takePhotos} />
         {sheet}{overlays}
       </div>
     );
@@ -529,7 +532,7 @@ export const Future = () => {
                 <button className="press" disabled={!selIds.length} onClick={() => setNaming('from-sel')}>New capsule</button>
                 <button className="press" disabled={!selIds.length} style={{ color: sure === 'sel' ? '#FFB4A8' : undefined }} onClick={() => { if (sure !== 'sel') { setSure('sel'); return; } selIds.forEach(id => { const i = byId.get(id); if (i) toTrash(i); }); setSel(null); setSure(null); }}>{sure === 'sel' ? 'Sure?' : 'Delete'}</button>
               </div>
-        ) : <Capture label={target === INBOX ? 'Save an idea, link or question…' : `Add to ${targetName}…`} onTap={() => setTyping(true)} onPhotos={takePhotos} />}
+        ) : <Capture label={target === INBOX ? 'Save an idea, link or question…' : `Add to ${targetName}…`} onTap={openCapture} onPhotos={takePhotos} />}
       </div>
       {sheet}{overlays}
     </div>
