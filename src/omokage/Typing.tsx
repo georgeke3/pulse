@@ -13,9 +13,10 @@ const Thumb = ({ id, onRemove }: { id: string; onRemove: () => void }) => {
   return <span className="th">{u && <img src={u} alt="" />}<b role="button" aria-label={sure ? 'Tap again to remove photo' : 'Remove photo'} onClick={() => (sure ? onRemove() : setSure(true))} style={sure ? { background: '#B5483A', color: '#fff', width: 'auto', padding: '0 6px' } : undefined}>{sure ? 'Remove?' : '✕'}</b></span>;
 };
 
-export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initialText, placeholder, photos, initialImages, low, onSave, onCancel, onDelete }: {
+export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initialText, placeholder, photos, initialImages, low, autoFocus, onSave, onCancel, onDelete }: {
   mode: Mode; label: string; prompt: string; chips?: string[]; initialTags?: string[]; initialText?: string; placeholder?: string;
   /** anchor prompt + input just above the bottom row, in thumb reach (tap target and the iOS paste callout stay low); the input grows upward as it fills */ low?: boolean;
+  /** the opener focuses the textarea synchronously inside its tap handler (iOS only raises the keyboard for focus in the tap gesture, so the delayed focus below would leave it closed); marks the textarea data-typing-autofocus and skips that delayed focus */ autoFocus?: boolean;
   /** a big grouped topic list, browsed in a panel instead of a chip row */ topics?: [string, string[]][];
   /** offered (with a second tap to confirm) when editing something that already exists */ onDelete?: () => void;
   /** Offer photo attach (album picker, paste); onSave then also receives the photos. */
@@ -111,7 +112,7 @@ export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initia
   const ta = useRef<HTMLTextAreaElement>(null);
   const [browsing, setBrowsing] = useState(false);
   const [sure, setSure] = useState(false);
-  useEffect(() => { const id = setTimeout(() => ta.current?.focus(), 80); return () => clearTimeout(id); }, []);
+  useEffect(() => { if (autoFocus) return; const id = setTimeout(() => ta.current?.focus(), 80); return () => clearTimeout(id); }, [autoFocus]);
   // low mode: grow with the text (88px empty, capped at 180px, then scroll inside) so the block stays anchored at the bottom
   useEffect(() => { const el = ta.current; if (!low || !el) return; el.style.height = 'auto'; el.style.height = `${Math.min(Math.max(el.scrollHeight, 88), 180)}px`; }, [t, low]);
   const flipTag = (c: string) => setTags(v => (v.includes(c) ? v.filter(x => x !== c) : [...v, c]));
@@ -141,7 +142,7 @@ export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initia
             ))}
           </div>
         )}
-        <textarea ref={ta} value={t} style={browsing ? { display: 'none' } : low ? { flex: 'none', height: 88, minHeight: 0, overflowY: 'auto' } : undefined} onChange={e => setT(e.target.value)} onPaste={onPaste} placeholder={placeholder ?? 'Write freely…'} aria-label={prompt} />
+        <textarea ref={ta} data-typing-autofocus={autoFocus || undefined} value={t} style={browsing ? { display: 'none' } : low ? { flex: 'none', height: 88, minHeight: 0, overflowY: 'auto' } : undefined} onChange={e => setT(e.target.value)} onPaste={onPaste} placeholder={placeholder ?? 'Write freely…'} aria-label={prompt} />
       </div>
       {(restored || saveErr) && <div role={saveErr ? 'alert' : undefined} style={{ position: 'relative', padding: '0 24px 6px', fontSize: 12.5, color: saveErr ? '#A8323E' : INK2 }}>{saveErr || 'Picked up your unsaved draft.'}</div>}
       {photos && (
