@@ -47,10 +47,24 @@ export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initia
     }
     return out;
   };
+  /** The same paste the long-press menu does: the browser itself turns a copied web image into a real file (clipboard.read() often sees only a link). null = not available here. */
+  const nativePaste = () => new Promise<File[] | null>(res => {
+    const d = document.createElement('div'); d.contentEditable = 'true'; d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    let done = false; const end = (v: File[] | null) => { if (done) return; done = true; d.remove(); res(v); };
+    d.addEventListener('paste', e => {
+      e.preventDefault(); const cd = e.clipboardData;
+      end([...(cd?.files ?? []), ...[...(cd?.items ?? [])].filter(i => i.kind === 'file').map(i => i.getAsFile()).filter((f): f is File => !!f)].filter((f, k, all) => f.type.startsWith('image/') && all.indexOf(f) === k));
+    });
+    document.body.appendChild(d); d.focus();
+    let ok = false; try { ok = document.execCommand('paste'); } catch { /* not allowed here */ }
+    if (!ok) end(null); else setTimeout(() => end([]), 30000);
+  });
   const pasteBtn = async () => {
     setNote(''); setClip(null);
     try {
-      const files = await clipImages();
+      const nat = await nativePaste();
+      const files: Blob[] = nat ?? await clipImages();
       if (files.length) await attach(files); else setNote('No image on the clipboard. (Copied text? Long-press the text box and Paste.)');
     } catch (e) {
       const n = (e as Error)?.name;
