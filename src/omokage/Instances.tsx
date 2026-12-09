@@ -59,7 +59,7 @@ export const EventCard = ({ e, anchorLabel, onEdit, onDelete, onClose }: { e: Ev
 };
 
 /** Everything logged today, newest hour last; tap a row to open it. */
-export const TodayList = ({ events, title = 'Today', onOpen, onClose }: { events: Event[]; title?: string; onOpen: (id: string) => void; onClose: () => void }) => {
+export const TodayList = ({ events, title = 'Today', trash = [], onRestore, onOpen, onClose }: { events: Event[]; title?: string; trash?: Event[]; onRestore?: (id: string) => void; onOpen: (id: string) => void; onClose: () => void }) => {
   const sorted = [...events].sort((a, b) => (evOrder(a) ?? 1e4) - (evOrder(b) ?? 1e4));
   return (
     <>
@@ -83,6 +83,19 @@ export const TodayList = ({ events, title = 'Today', onOpen, onClose }: { events
               <span style={{ color: INK2, fontSize: 16 }}>›</span>
             </button>
           ))}
+          {trash.length > 0 && onRestore && <>
+            <div className="caps" style={{ margin: '16px 0 4px' }}>Recently removed</div>
+            {trash.map(e => (
+              <div key={e.id} className="irow" style={{ opacity: .75 }}>
+                <Art e={e} s={32} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span className="serif" style={{ fontSize: 16, display: 'block' }}>{e.category}</span>
+                  <span style={{ fontSize: 12, color: INK2 }}>{e.date} · {when(e)}</span>
+                </span>
+                <button className="chip press" style={{ height: 34, padding: '0 14px' }} onClick={() => onRestore(e.id)}>Restore</button>
+              </div>
+            ))}
+          </>}
         </div>
         <div style={{ marginTop: 10 }}><ActionBar cancel="Close" h={46} flush onCancel={onClose} /></div>
       </div>

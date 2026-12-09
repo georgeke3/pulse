@@ -20,7 +20,11 @@ import { LogSheet, RIM, beadX, type Cell, type Draft } from './LogSheet';
 import { EMBER, GOLD, INK, INK2, SKY, fmtMin, fromDstr, hhmm, todayStr } from './skins';
 import { heat, loadOf, sideTotal } from './load';
 
-interface Toast { text: string; undo?: { cat: string; type: Event['type']; time: string } }
+interface Toast { text: string }
+const TRASH_KEY = 'omk_event_trash', TRASH_DAYS = 30;
+type Trashed = { ev: Event; at: number };
+const readTrash = (): Trashed[] => { try { const v = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]') as Trashed[]; return v.filter(t => Date.now() - t.at < TRASH_DAYS * 864e5); } catch { return []; } };
+const writeTrash = (v: Trashed[]) => { try { localStorage.setItem(TRASH_KEY, JSON.stringify(v)); } catch { /* full or blocked */ } };
 interface Burst { id: number; x: number; y: number; color: string }
 interface Drag { x: number; k0: number; lvl: number; w: number }
 
@@ -73,6 +77,7 @@ export const Present = ({ day, onExitDay, onDump, onPulse, onBalance }: { day: s
   const [listOpen, setListOpen] = useNavState('present.list', false);
   const [pick, setPick] = useState<{ x: number; y: number; ids: string[] } | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [trash, setTrash] = useState<Trashed[]>(readTrash);
   const [bursts, setBursts] = useState<Burst[]>([]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4800); return () => clearTimeout(t); }, [toast]);
 
@@ -148,15 +153,18 @@ export const Present = ({ day, onExitDay, onDump, onPulse, onBalance }: { day: s
       const now = new Date(), min = now.getHours() * 60 + now.getMinutes(), time = hhmm(min);
       addEvent(today, { type: d.cell.type, category: d.cell.name, ...fields, duration: '<1h' as Duration, custom_data: { time, ...(d.cell.id ? { sid: d.cell.id } : {}), ...cdata }, date: today });
       if (d.from) { const b = { id: Date.now(), x: d.from.x, y: d.from.y, color: RIM[d.cell.type][0] }; setBursts(v => [...v, b]); setTimeout(() => setBursts(v => v.filter(x => x.id !== b.id)), 1700); }
-      setToast({ text: `${d.cell.name}${isWin ? '' : isSleep ? ` · opens at ${reserve}%` : ` · ${d.pct}%`}`, undo: { cat: d.cell.name, type: d.cell.type, time } });
+      setToast({ text: `${d.cell.name}${isWin ? '' : isSleep ? ` · opens at ${reserve}%` : ` · ${d.pct}%`}` });
     }
     haptic(14); setDraft(null);
   };
-  const undo = () => {
-    const u = toast?.undo; if (!u) return;
-    const ev = [...events].reverse().find(e => e.category === u.cat && e.type === u.type && e.custom_data?.time === u.time);
-    if (ev) deleteEvent(today, ev.id);
-    setToast({ text: 'Removed' });
+  const removeEv = (ev: Event) => {
+    const t = [{ ev, at: Date.now() }, ...readTrash().filter(x => x.ev.id !== ev.id)]; writeTrash(t); setTrash(t);
+    deleteEvent(ev.date || today, ev.id);
+  };
+  const restoreEv = (id: string) => {
+    const t = readTrash(), hit = t.find(x => x.ev.id === id); if (!hit) return;
+    const { id: _id, ...rest } = hit.ev; addEvent(hit.ev.date || today, rest);
+    const left = t.filter(x => x.ev.id !== id); writeTrash(left); setTrash(left); setToast({ text: 'Restored' }); haptic(10);
   };
   const detailEv = detail ? events.find(e => e.id === detail) : undefined;
 
@@ -319,11 +327,11 @@ export const Present = ({ day, onExitDay, onDump, onPulse, onBalance }: { day: s
       )}
       {moreOpen && <More circles={moreS} onPick={pickMore} onClose={() => setMoreOpen(false)} />}
       {managing && <Circles onClose={() => setManaging(false)} />}
-      {listOpen && <TodayList events={events} title={isToday ? 'Today' : fromDstr(day).toLocaleDateString('en', { weekday: 'long' })} onOpen={id => { setListOpen(false); setDetail(id); }} onClose={() => setListOpen(false)} />}
+      {listOpen && <TodayList events={events} trash={trash.map(t => t.ev)} onRestore={restoreEv} title={isToday ? 'Today' : fromDstr(day).toLocaleDateString('en', { weekday: 'long' })} onOpen={id => { setListOpen(false); setDetail(id); }} onClose={() => setListOpen(false)} />}
       {detailEv && (
         <EventCard e={detailEv}
           anchorLabel={isText(detailEv.type) ? undefined : state.config.scales[detailEv.type === 'sleep' ? 'sleep' : detailEv.type === 'recovery' ? 'recovery' : 'training'].objective.find(x => x.value === Math.round(detailEv.objectiveIntensity))?.label}
-          onEdit={() => editEvent(detailEv)} onDelete={() => { deleteEvent(today, detailEv.id); setDetail(null); setToast({ text: 'Removed' }); }} onClose={() => setDetail(null)} />
+          onEdit={() => editEvent(detailEv)} onDelete={() => { removeEv(detailEv); setDetail(null); setToast({ text: 'Removed' }); }} onClose={() => setDetail(null)} />
       )}
 
       {bursts.map(b => (
@@ -342,8 +350,7 @@ export const Present = ({ day, onExitDay, onDump, onPulse, onBalance }: { day: s
       {toast && !draft && !detailEv && !listOpen && (
         <div className="toast" key={toast.text} role="status">
           <svg width="16" height="16" viewBox="-16 -13 32 26" aria-hidden="true"><Fly x={0} y={0} c={EMBER} /></svg>
-          <span>{toast.undo ? <>Logged <span className="it">{toast.text}</span></> : toast.text}</span>
-          {toast.undo && <button className="u press" onClick={undo}>Undo</button>}
+          <span>{toast.text}</span>
         </div>
       )}
     </div>
