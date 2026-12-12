@@ -13,6 +13,8 @@ import { ghostFor, ghostLine } from './ghosts';
 import { computeBalance } from './balanceMath';
 import { dstr } from './skins';
 import { useAnswers } from './qa';
+import { DayCheck } from './DayCheck';
+import { aiState } from './inferDay';
 const clip = (n: number): React.CSSProperties => ({ display: '-webkit-box', WebkitLineClamp: n, WebkitBoxOrient: 'vertical', overflow: 'hidden' });
 import { fmtMin, fromDstr, DREAM, EMBER, GOLD, INK, INK2, ROSE, SKY, type Mode, todayStr } from './skins';
 
@@ -83,6 +85,7 @@ export const DayFull = ({ day, go, onPulse, focus }: { day: string; go: (m: Mode
           <Meter label="load" pct={sideTotal(events, 'training')} color={EMBER} />
           <Meter label="rest" pct={sideTotal(events, 'recovery')} color={SKY} />
         </div>
+        <DayCheck day={day} />
         <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
           {([
             { k: 'wins', v: String(wins.length), l: wins.length === 1 ? 'win' : 'wins', c: GOLD, on: true },
@@ -132,7 +135,7 @@ export const DayFull = ({ day, go, onPulse, focus }: { day: string; go: (m: Mode
                 <Art e={e} s={36} />
                 <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                   <span className="serif" style={{ fontSize: 16, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.category}</span>
-                  <span style={{ fontSize: 11.5, color: INK2 }}>{evStart(e) != null ? fmtMin(evStart(e)!, true) : 'no time'}{loadOf(e) != null ? ` · ${loadOf(e)}%` : ''} · intensity {Math.round(e.objectiveIntensity)}</span>
+                  <span style={{ fontSize: 11.5, color: INK2 }}>{evStart(e) != null ? fmtMin(evStart(e)!, true) : 'no time'}{loadOf(e) != null ? ` · ${loadOf(e)}%` : ''} · intensity {Math.round(e.objectiveIntensity)}{aiState(e) === 'suggested' ? ' · suggested' : ''}</span>
                 </span>
                 <i style={{ width: 9, height: 9, borderRadius: 5, flex: 'none', background: heat(e.type === 'recovery' ? 'recovery' : 'training', e.objectiveIntensity || 1) }} />
               </button>
