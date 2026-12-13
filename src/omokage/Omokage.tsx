@@ -9,6 +9,7 @@ import { Past } from './Past';
 import { Present } from './Present';
 import { StimuliProvider } from './stimuli';
 import { PulseFlow } from './Pulse';
+import { DayCheck } from './DayCheck';
 import { Typing } from './Typing';
 import { GROUND, INK2, dayNow, fromDstr, todayStr, type Mode } from './skins';
 import { Settings } from './Settings';
@@ -132,7 +133,7 @@ const Inner = () => {
       {trend && <PulseTrendSheet onClose={() => setTrend(false)} />}
       {settings && <Settings onClose={() => setSettings(false)} onChanged={() => setTick(t => t + 1)} />}
       {pulse && <PulseFlow day={pulse.day ?? (mode === 'present' ? day : undefined)} onClose={() => setPulse(null)} />}
-      {dump && <Typing mode="present" label={`present · ${state.days[day]?.note?.trim() ? 'the day, told' : 'dump the day'}`} initialText={state.days[day]?.note ?? ''}
+      {dump && <Typing mode="present" label={`present · ${state.days[day]?.note?.trim() ? 'the day, told' : 'dump the day'}`} initialText={state.days[day]?.note ?? ''} aside={state.days[day]?.note?.trim() ? <DayCheck day={day} flush /> : undefined}
         prompt={state.days[day]?.note?.trim() ? 'The day so far. Change anything, add the rest.' : 'Say it however it comes. Dictation works too.'} placeholder="Rough meeting at two, a nap, a walk with Mila…"
         onCancel={() => setDump(false)} onSave={t => { updateDayNote(day, t); setDump(false); }} />}
     </div>

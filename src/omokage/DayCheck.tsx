@@ -11,7 +11,7 @@ const OPTS: { v: Felt; t: string }[] = [{ v: -1, t: 'lighter' }, { v: 0, t: 'abo
 const signed = (n: number) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${Math.abs(Math.round(n))}`;
 
 /** On a day's page: how that day's number feels (one tap), and, once the day is told, a way to fill in the missing entries from it. */
-export const DayCheck = ({ day }: { day: string }) => {
+export const DayCheck = ({ day, flush }: { day: string; flush?: boolean }) => {
   const { state, addEvent, deleteEvent } = useApp();
   const stims = useStimuli();
   const sd = state.days[day], note = sd?.note?.trim() ?? '';
@@ -57,7 +57,7 @@ export const DayCheck = ({ day }: { day: string }) => {
   if (!bal?.logged && !note) return null;
   const col = bal ? { load: EMBER, rest: SKY, even: INK }[tone(bal.bal)] : INK;
   return (
-    <div style={{ marginTop: 18 }}>
+    <div style={{ marginTop: flush ? 0 : 18 }}>
       {bal?.logged && (
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
           <b className="serif" style={{ fontSize: 26, lineHeight: 1.1, color: col }}>{signed(bal.bal)}</b>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { addImage, dropImages, useImg, type ImgRef } from './images';
 import { Mic } from './Mic';
 import { flushDictation, useDictation } from './dictation';
@@ -13,7 +13,8 @@ const Thumb = ({ id, onRemove }: { id: string; onRemove: () => void }) => {
   return <span className="th">{u && <img src={u} alt="" />}<b role="button" aria-label={sure ? 'Tap again to remove photo' : 'Remove photo'} onClick={() => (sure ? onRemove() : setSure(true))} style={sure ? { background: '#B5483A', color: '#fff', width: 'auto', padding: '0 6px' } : undefined}>{sure ? 'Remove?' : '✕'}</b></span>;
 };
 
-export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initialText, placeholder, photos, initialImages, low, autoFocus, onSave, onCancel, onDelete }: {
+export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initialText, placeholder, photos, initialImages, low, autoFocus, onSave, onCancel, onDelete, aside }: {
+  /** shown under the prompt, above the text (the day's number and "Fill in the day" on the told-day sheet) */ aside?: ReactNode;
   mode: Mode; label: string; prompt: string; chips?: string[]; initialTags?: string[]; initialText?: string; placeholder?: string;
   /** anchor prompt + input just above the bottom row, in thumb reach (tap target and the iOS paste callout stay low); the input grows upward as it fills */ low?: boolean;
   /** the opener focuses the textarea synchronously inside its tap handler (iOS only raises the keyboard for focus in the tap gesture, so the delayed focus below would leave it closed); marks the textarea data-typing-autofocus and skips that delayed focus */ autoFocus?: boolean;
@@ -144,6 +145,7 @@ export const Typing = ({ mode, label, prompt, chips, topics, initialTags, initia
       </div>
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: low ? 'flex-end' : undefined, gap: 14, padding: '18px 24px 10px' }}>
         <div className="it" style={{ fontSize: 22, lineHeight: 1.3, color: INK2 }}>{prompt}</div>
+        {!browsing && aside}
         {browsing && topics && (
           <div className="scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', margin: '0 -24px', padding: '0 24px 8px' }}>
             {topics.map(([g, list]) => (
