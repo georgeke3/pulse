@@ -134,7 +134,7 @@ export const DayFull = ({ day, go, onPulse, focus }: { day: string; go: (m: Mode
               <button key={e.id} className="todo press" onClick={() => see(e)} style={{ height: 54 }}>
                 <Art e={e} s={36} />
                 <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                  <span className="serif" style={{ fontSize: 16, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.category}</span>
+                  <span className="serif" style={{ fontSize: 16, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.category}{e.notes?.trim() && <span className="it" style={{ fontSize: 13, color: INK2 }}> · {e.notes.trim()}</span>}</span>
                   <span style={{ fontSize: 11.5, color: INK2 }}>{evStart(e) != null ? fmtMin(evStart(e)!, true) : 'no time'}{loadOf(e) != null ? ` · ${loadOf(e)}%` : ''} · intensity {Math.round(e.objectiveIntensity)}{aiState(e) === 'suggested' ? ' · suggested' : ''}</span>
                 </span>
                 <i style={{ width: 9, height: 9, borderRadius: 5, flex: 'none', background: heat(e.type === 'recovery' ? 'recovery' : 'training', e.objectiveIntensity || 1) }} />

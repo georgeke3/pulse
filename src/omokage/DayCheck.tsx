@@ -41,7 +41,7 @@ export const DayCheck = ({ day, flush }: { day: string; flush?: boolean }) => {
       haptic(12);
       void logInference('generate', day, {
         gid: id, model: 'api/claude default (Haiku)', ms: Date.now() - t0, ratings: r.ratings, targets: r.targets, mode: r.kept.length ? 'blend' : 'blank', note, kept: r.kept, dropped: r.dropped,
-        suggested: r.events.map(s => ({ category: s.stim.name, type: s.stim.type, pct: s.pct, why: s.why })), examples: r.examples, raw: r.raw,
+        suggested: r.events.map(s => ({ category: s.stim.name, type: s.stim.type, pct: s.pct, why: s.why, note: s.note, time: s.time, timeGuess: !!s.guessed })), examples: r.examples, raw: r.raw,
       });
     } catch (e) { setMsg((e as Error)?.message || 'That did not work.'); }
     finally { setBusy(false); }

@@ -7,10 +7,11 @@ import { cloud } from '../cloudClient';
 import { subjectiveFor } from '../intensity';
 import type { AppState, Duration, Event } from '../types';
 import { loadOf, sideTotal, snap } from './load';
+import { hhmm } from './skins';
 import { isStim } from './special';
 import { sameName, type Stimulus } from './stimuli';
 
-export interface Suggestion { stim: Stimulus; pct: number; why: string }
+export interface Suggestion { stim: Stimulus; pct: number; why: string; note?: string; time?: string; guessed?: boolean }
 export interface Inferred { events: Suggestion[]; dropped: number; raw: string; kept: { cat: string; type: string; pct: number }[]; examples: string[]; ratings: [number, number]; targets: [number, number] }
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -75,11 +76,11 @@ ${st.length ? `Already logged for this day (true):\n${st.map(line).join('\n')}` 
 
 Compare it with the example days above. Rate its load and its rest for the WHOLE day (already logged entries included) on a 1 to 5 scale relative to those examples: 1 = lighter than nearly all of them, 2 = lighter than most, 3 = about typical, 4 = heavier than most, 5 = heavier than all of them. Say which example it most resembles.
 
-Then name which of these circles the writing supports and that are not already logged (leave the list empty if the writing is too thin; at most 6):
+Then name which of these circles the writing supports and that are not already logged (leave the list empty if the writing is too thin; at most 6), each with a short note on what happened, in their own plain voice (under 10 words, from the writing, nothing invented), and the time of day as 24-hour HH:MM only if the writing gives a clue, otherwise null:
 ${stims.map(s => `- ${s.name} (${word(s.type)})`).join('\n')}
 
 Reply with JSON only, no other text:
-{"like":"<date of the most similar example>","load":<1-5>,"rest":<1-5>,"circles":["<exact circle name>"]}`;
+{"like":"<date of the most similar example>","load":<1-5>,"rest":<1-5>,"circles":[{"name":"<exact circle name>","note":"<what happened>","time":"<HH:MM or null>"}]}`;
 };
 
 const parse = (raw: string) => {
@@ -89,9 +90,14 @@ const parse = (raw: string) => {
   const r = (v: unknown) => (typeof v === 'number' && v >= 1 && v <= 5 ? Math.round(v) : NaN);
   const load = r(j.load), rest = r(j.rest);
   if (Number.isNaN(load) || Number.isNaN(rest)) throw new Error('Claude did not answer in the expected form.');
-  const circles = (Array.isArray(j.circles) ? j.circles : []).filter((c): c is string => typeof c === 'string').map(c => {
-    const m = /\s*\((load|rest)\)\s*$/i.exec(c);
-    return { name: c.replace(/\s*\((load|rest)\)\s*$/i, ''), type: m ? (m[1].toLowerCase() === 'load' ? 'training' : 'recovery') as Stimulus['type'] : undefined };
+  const circles = (Array.isArray(j.circles) ? j.circles : []).flatMap((c: unknown) => {
+    const o = typeof c === 'string' ? { name: c } : (c && typeof c === 'object' ? c as { name?: unknown; note?: unknown; time?: unknown } : null);
+    if (!o || typeof o.name !== 'string') return [];
+    const m = /\s*\((load|rest)\)\s*$/i.exec(o.name), t = typeof o.time === 'string' ? /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(o.time.trim()) : null;
+    return [{
+      name: o.name.replace(/\s*\((load|rest)\)\s*$/i, ''), type: m ? (m[1].toLowerCase() === 'load' ? 'training' : 'recovery') as Stimulus['type'] : undefined,
+      note: typeof (o as { note?: unknown }).note === 'string' ? clip(((o as { note: string }).note).trim(), 90) || undefined : undefined, time: t ? `${t[1].padStart(2, '0')}:${t[2]}` : undefined,
+    }];
   });
   return { load, rest, circles };
 };
@@ -108,6 +114,7 @@ export const inferDay = async (days: AppState['days'], day: string, stims: Stimu
   const p = parse(raw);
   const targets: [number, number] = [ratingToPct(ex.map(e => e.load), p.load), ratingToPct(ex.map(e => e.rest), p.rest)];
   const named = p.circles.slice(0, 6).map(c => pool.find(x => sameName(x.name, c.name) && (!c.type || x.type === c.type)) ?? pool.find(x => sameName(x.name, c.name)));
+  const meta = (s: Stimulus) => p.circles[named.indexOf(s)];
   const dropped = named.filter(x => !x).length;
   const events: Suggestion[] = [];
   for (const type of ['training', 'recovery'] as const) {
@@ -115,8 +122,11 @@ export const inferDay = async (days: AppState['days'], day: string, stims: Stimu
     const chosen = named.filter((s, i): s is Stimulus => !!s && s.type === type && named.indexOf(s) === i);
     if (need < 10 || !chosen.length) continue;
     const w = chosen.map(s => typicalPct(days, s)), sum = w.reduce((a, b) => a + b, 0);
-    chosen.forEach((s, i) => events.push({ stim: s, pct: Math.max(5, Math.min(60, snap((w[i] / sum) * need))), why: `${type === 'training' ? 'load' : 'rest'} ${p.load}/5` }));
+    chosen.forEach((s, i) => events.push({ stim: s, pct: Math.max(5, Math.min(60, snap((w[i] / sum) * need))), why: `${type === 'training' ? 'load' : 'rest'} ${p.load}/5`, note: meta(s)?.note, time: meta(s)?.time }));
   }
+  // no time in the writing: spread those entries over the waking day (09:00-20:00) so they sort sensibly; marked as guesses
+  const loose = events.filter(e => !e.time);
+  loose.forEach((e, i) => { e.time = hhmm(540 + Math.round(((i + 1) / (loose.length + 1)) * 660)); e.guessed = true; });
   return { events, dropped, raw: clip(raw, 2000), kept, examples: ex.map(e => e.d), ratings: [p.load, p.rest], targets };
 };
 
@@ -125,7 +135,7 @@ export const toEvent = (days: AppState['days'], day: string, s: Suggestion, gid:
   const lvl = levelFor(days, s.stim);
   return {
     type: s.stim.type, category: s.stim.name, intensity: subjectiveFor(lvl), objectiveIntensity: lvl, duration: '<1h' as Duration, date: day,
-    custom_data: { sid: s.stim.id, load: s.pct, ai: { sid: gid, cat: s.stim.name, pct: s.pct } },
+    notes: s.note, custom_data: { sid: s.stim.id, load: s.pct, ...(s.time ? { time: s.time } : {}), ai: { sid: gid, cat: s.stim.name, pct: s.pct, ...(s.guessed ? { timeGuess: true } : {}) } },
   };
 };
 
