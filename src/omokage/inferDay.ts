@@ -6,17 +6,16 @@ import { generateText } from '../claude';
 import { cloud } from '../cloudClient';
 import { subjectiveFor } from '../intensity';
 import type { AppState, Duration, Event } from '../types';
-import { BANDS, loadOf, sideTotal, snap } from './load';
+import { loadOf, sideTotal, snap } from './load';
 import { isStim } from './special';
 import { sameName, type Stimulus } from './stimuli';
 
 export interface Suggestion { stim: Stimulus; pct: number; why: string }
-export interface Inferred { events: Suggestion[]; dropped: number; raw: string; kept: { cat: string; type: string; pct: number }[]; examples: string[] }
+export interface Inferred { events: Suggestion[]; dropped: number; raw: string; kept: { cat: string; type: string; pct: number }[]; examples: string[]; ratings: [number, number]; targets: [number, number] }
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const word = (t: string) => (t === 'training' ? 'load' : 'rest');
 const line = (e: Event) => `- ${e.category} (${word(e.type)}) ${loadOf(e) ?? '?'}%`;
-const sleepOf = (ev: Event[]) => { const s = ev.find(e => e.type === 'sleep'); return s ? loadOf(s) : null; };
 
 /** 'suggested' while an AI-added event is untouched, 'edited' once its category or % changed, null for everything else. */
 export const aiState = (e: Event): 'suggested' | 'edited' | null => {
@@ -25,20 +24,34 @@ export const aiState = (e: Event): 'suggested' | 'edited' | null => {
   return a.cat === e.category && a.pct === loadOf(e) ? 'suggested' : 'edited';
 };
 
+type Ex = { d: string; text: string; load: number; rest: number };
 /** Recent days with a written note and real percentages, never ones that still hold unreviewed AI entries. */
-const examplesFor = (days: AppState['days'], day: string, n = 8) => {
-  const out: { d: string; text: string }[] = [];
+const examplesFor = (days: AppState['days'], day: string, n = 14): Ex[] => {
+  const out: Ex[] = [];
   for (const d of Object.keys(days).sort().reverse()) {
     if (d === day) continue;
     const x = days[d], note = x.note?.trim() ?? '';
     const st = x.events.filter(e => isStim(e.type));
     if (note.length < 8 || st.length < 3 || st.some(e => loadOf(e) == null) || st.some(e => aiState(e) === 'suggested')) continue;
-    const sl = sleepOf(x.events);
-    out.push({ d, text: [`### Example`, `What they wrote: ${clip(note, 600)}`, 'What they logged:', ...st.map(line),
-      `Totals: load ${sideTotal(x.events, 'training')}%, rest ${sideTotal(x.events, 'recovery')}%${sl != null ? `, plus sleep reserve ${sl}%` : ''}`].join('\n') });
+    const load = sideTotal(st, 'training'), rest = sideTotal(st, 'recovery');
+    out.push({ d, load, rest, text: `### Example (${d})\nWhat they wrote: ${clip(note, 600)}\nHow heavy it was: load ${load}%, rest ${rest}% (sleep not included)` });
     if (out.length >= n) break;
   }
   return out;
+};
+
+const pctile = (xs: number[], q: number) => { const a = [...xs].sort((p, r) => p - r), i = (a.length - 1) * q, lo = Math.floor(i); return a[lo] + (a[Math.min(lo + 1, a.length - 1)] - a[lo]) * (i - lo); };
+/** 1..5 -> % of a day, read off their own days: 1 = a little under their lightest, 3 = median, 5 = well over their heaviest. */
+const ratingToPct = (xs: number[], r: number) => {
+  const q = r <= 1 ? Math.max(5, Math.min(...xs) - 10) : r === 2 ? pctile(xs, .25) : r === 3 ? pctile(xs, .5) : r === 4 ? pctile(xs, .75) : Math.max(...xs) + 20;
+  return snap(q);
+};
+/** How big a circle usually is for them (median of its recent entries), 25 when there is no history. */
+const typicalPct = (days: AppState['days'], s: Stimulus) => {
+  const v: number[] = [];
+  for (const d of Object.keys(days).sort().reverse().slice(0, 45))
+    for (const e of days[d].events) if (e.type === s.type && (e.custom_data?.sid === s.id || sameName(e.category, s.name)) && aiState(e) !== 'suggested') { const p = loadOf(e); if (p != null) v.push(p); }
+  return v.length ? pctile(v, .5) : 25;
 };
 
 const levelFor = (days: AppState['days'], s: Stimulus) => {
@@ -48,52 +61,63 @@ const levelFor = (days: AppState['days'], s: Stimulus) => {
   return 4;
 };
 
-const buildPrompt = (days: AppState['days'], day: string, stims: Stimulus[], ex: { d: string; text: string }[]) => {
-  const x = days[day], note = x?.note?.trim() ?? '', st = (x?.events ?? []).filter(e => isStim(e.type)), sl = sleepOf(x?.events ?? []);
-  const avg = (f: (e: Event[]) => number) => (ex.length ? Math.round(ex.reduce((a, e) => a + f(days[e.d].events), 0) / ex.length / 5) * 5 : null);
-  const tl = avg(ev => sideTotal(ev, 'training')), tr = avg(ev => sideTotal(ev, 'recovery'));
-  return `You fill in the load and rest log for one day of a personal journal app, using what the person wrote about that day.
+const buildPrompt = (days: AppState['days'], day: string, stims: Stimulus[], ex: Ex[]) => {
+  const x = days[day], note = x?.note?.trim() ?? '', st = (x?.events ?? []).filter(e => isStim(e.type));
+  return `You help rate one day in a personal journal app, from what the person wrote about it.
 
-How the log works:
-- Each entry is a circle (a category) plus a percentage of one day's capacity. 100% load = the most stress they can take in one day and still fully recover by tomorrow. 100% rest = enough rest to fully undo a 100% load day. Daily totals can pass 100%.
-- Size anchors: ${BANDS.training.map((b, i) => `${i ? BANDS.training[i - 1].to : 0}-${b.to}% ${b.label.toLowerCase()}`).join('; ')}. Use steps of 5.
-- Sleep is logged separately and already counts as rest. Never output sleep, wins or gratitude.
+In the app, "load" is how much stress, effort and mental weight the day put on them, and "rest" is how much real recovery the day gave them. Both are percentages of what one day can hold: 100% load is the most they can take in a day and still recover fully by tomorrow. Below are days they rated themselves.
 
-Their circles (use these exact names, nothing else):
+${ex.map(e => e.text).join('\n\n')}
+
+### The day to rate
+What they wrote: ${note ? clip(note, 1500) : '(nothing)'}
+${st.length ? `Already logged for this day (true):\n${st.map(line).join('\n')}` : ''}
+
+Compare it with the example days above. Rate its load and its rest for the WHOLE day (already logged entries included) on a 1 to 5 scale relative to those examples: 1 = lighter than nearly all of them, 2 = lighter than most, 3 = about typical, 4 = heavier than most, 5 = heavier than all of them. Say which example it most resembles.
+
+Then name which of these circles the writing supports and that are not already logged (leave the list empty if the writing is too thin; at most 6):
 ${stims.map(s => `- ${s.name} (${word(s.type)})`).join('\n')}
 
-${ex.length ? `Examples of days they logged themselves, to learn their scale:\n\n${ex.map(e => e.text).join('\n\n')}\n` : ''}
-### The day to fill in
-What they wrote: ${note ? clip(note, 1500) : '(nothing)'}
-${st.length ? `Already logged (true; keep it, never repeat or duplicate it):\n${st.map(line).join('\n')}\nSo far: load ${sideTotal(x.events, 'training')}%, rest ${sideTotal(x.events, 'recovery')}%` : 'Nothing logged yet.'}
-${sl != null ? `Last night's sleep reserve: ${sl}% (already counted as rest).` : ''}
-
-Add only entries the writing supports that are not already logged. ${tl != null && tr != null ? `Their days usually total about ${tl}% load and ${tr}% rest (sleep not included). Land near that unless the writing clearly points elsewhere.` : ''} A bad day is heavier and a calm day lighter; a line like "tough" alone still means a heavy day. If the writing is too thin to support anything more, return an empty list rather than inventing. At most 8 entries.
-
 Reply with JSON only, no other text:
-{"events":[{"category":"<exact circle name>","type":"load" or "rest","pct":25,"why":"at most 8 words"}]}`;
+{"like":"<date of the most similar example>","load":<1-5>,"rest":<1-5>,"circles":["<exact circle name>"]}`;
 };
 
-const parse = (raw: string): { category?: unknown; type?: unknown; pct?: unknown; why?: unknown }[] => {
+const parse = (raw: string) => {
   const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('Claude did not answer in the expected form.');
-  const j = JSON.parse(raw.slice(a, b + 1)) as { events?: unknown };
-  if (!Array.isArray(j.events)) throw new Error('Claude did not answer in the expected form.');
-  return j.events;
+  const j = JSON.parse(raw.slice(a, b + 1)) as { load?: unknown; rest?: unknown; circles?: unknown };
+  const r = (v: unknown) => (typeof v === 'number' && v >= 1 && v <= 5 ? Math.round(v) : NaN);
+  const load = r(j.load), rest = r(j.rest);
+  if (Number.isNaN(load) || Number.isNaN(rest)) throw new Error('Claude did not answer in the expected form.');
+  const circles = (Array.isArray(j.circles) ? j.circles : []).filter((c): c is string => typeof c === 'string').map(c => {
+    const m = /\s*\((load|rest)\)\s*$/i.exec(c);
+    return { name: c.replace(/\s*\((load|rest)\)\s*$/i, ''), type: m ? (m[1].toLowerCase() === 'load' ? 'training' : 'recovery') as Stimulus['type'] : undefined };
+  });
+  return { load, rest, circles };
 };
 
+/** Rate the day against their own days, turn the rating into a total from their history, then spread what is still missing over the circles named. */
 export const inferDay = async (days: AppState['days'], day: string, stims: Stimulus[]): Promise<Inferred> => {
   const ex = examplesFor(days, day);
-  const raw = await generateText(buildPrompt(days, day, stims, ex));
-  const events: Suggestion[] = []; let dropped = 0;
-  for (const r of parse(raw).slice(0, 8)) {
-    const name = typeof r.category === 'string' ? r.category : '', pct = typeof r.pct === 'number' ? r.pct : NaN;
-    const s = stims.find(x => sameName(x.name, name));
-    if (!s || !Number.isFinite(pct)) { dropped++; continue; }
-    events.push({ stim: s, pct: snap(pct), why: typeof r.why === 'string' ? clip(r.why, 80) : '' });
+  if (ex.length < 5) throw new Error('Needs a few more fully logged days first.');
+  const logged = (days[day]?.events ?? []).filter(e => isStim(e.type));
+  const kept = logged.map(e => ({ cat: e.category, type: word(e.type), pct: loadOf(e) ?? 0 }));
+  const have = (s: Stimulus) => logged.some(e => e.type === s.type && (e.custom_data?.sid === s.id || sameName(e.category, s.name)));
+  const pool = stims.filter(s => !have(s));
+  const raw = await generateText(buildPrompt(days, day, pool, ex));
+  const p = parse(raw);
+  const targets: [number, number] = [ratingToPct(ex.map(e => e.load), p.load), ratingToPct(ex.map(e => e.rest), p.rest)];
+  const named = p.circles.slice(0, 6).map(c => pool.find(x => sameName(x.name, c.name) && (!c.type || x.type === c.type)) ?? pool.find(x => sameName(x.name, c.name)));
+  const dropped = named.filter(x => !x).length;
+  const events: Suggestion[] = [];
+  for (const type of ['training', 'recovery'] as const) {
+    const need = targets[type === 'training' ? 0 : 1] - sideTotal(logged, type);
+    const chosen = named.filter((s, i): s is Stimulus => !!s && s.type === type && named.indexOf(s) === i);
+    if (need < 10 || !chosen.length) continue;
+    const w = chosen.map(s => typicalPct(days, s)), sum = w.reduce((a, b) => a + b, 0);
+    chosen.forEach((s, i) => events.push({ stim: s, pct: Math.max(5, Math.min(60, snap((w[i] / sum) * need))), why: `${type === 'training' ? 'load' : 'rest'} ${p.load}/5` }));
   }
-  const kept = (days[day]?.events ?? []).filter(e => isStim(e.type)).map(e => ({ cat: e.category, type: word(e.type), pct: loadOf(e) ?? 0 }));
-  return { events, dropped, raw: clip(raw, 2000), kept, examples: ex.map(e => e.d) };
+  return { events, dropped, raw: clip(raw, 2000), kept, examples: ex.map(e => e.d), ratings: [p.load, p.rest], targets };
 };
 
 /** The event as it is stored: the same shape the Present tab writes, plus the ai marker. */
