@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useApp } from '../store';
 import { bandOf as balBand, computeBalance, tone } from './balanceMath';
 import { haptic } from './haptics';
-import { inferDay, logInference, readFelt, toEvent, writeFelt, type Felt } from './inferDay';
+import { AiReview } from './AiReview';
+import { inferDay, aiMark, logInference, readFelt, toEvent, writeFelt, type Felt } from './inferDay';
 import { isStim } from './special';
 import { useStimuli } from './stimuli';
 import { EMBER, INK, INK2, SKY } from './skins';
@@ -20,6 +21,8 @@ export const DayCheck = ({ day, flush }: { day: string; flush?: boolean }) => {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [gid, setGid] = useState<string | null>(null);
+  const [review, setReview] = useState<string | 'all' | null>(null);
+  const aiCount = (sd?.events ?? []).filter(e => aiMark(e)).length;
 
   const tap = (v: Felt) => {
     if (!bal) return;
@@ -36,7 +39,7 @@ export const DayCheck = ({ day, flush }: { day: string; flush?: boolean }) => {
       const r = await inferDay(state.days, day, pool);
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       r.events.forEach(s => addEvent(day, toEvent(state.days, day, s, id)));
-      if (r.events.length) setGid(id);
+      if (r.events.length) { setGid(id); setReview(id); }
       setMsg(r.events.length ? `Added ${r.events.length}` : 'Nothing more to add');
       haptic(12);
       void logInference('generate', day, {
@@ -75,9 +78,11 @@ export const DayCheck = ({ day, flush }: { day: string; flush?: boolean }) => {
             <span className="it" style={{ fontSize: 14 }}>{busy ? 'Reading the day…' : 'Fill in the day'}</span>
           </button>
           {msg && <span className="it" style={{ fontSize: 13.5, color: INK2 }}>{msg}</span>}
-          {gid && <button className="press" onClick={undo} style={{ fontSize: 13, color: INK2, textDecoration: 'underline' }}>Remove these</button>}
+          {aiCount > 0 && <button className="press" onClick={() => setReview('all')} style={{ fontSize: 13, color: INK2, textDecoration: 'underline', minHeight: 36 }}>Review {aiCount}</button>}
+          {gid && <button className="press" onClick={undo} style={{ fontSize: 13, color: INK2, textDecoration: 'underline', minHeight: 36 }}>Remove these</button>}
         </div>
       )}
+      {review && <AiReview day={day} gid={review === 'all' ? undefined : review} onClose={() => setReview(null)} />}
     </div>
   );
 };

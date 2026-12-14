@@ -18,11 +18,16 @@ const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…'
 const word = (t: string) => (t === 'training' ? 'load' : 'rest');
 const line = (e: Event) => `- ${e.category} (${word(e.type)}) ${loadOf(e) ?? '?'}%`;
 
-/** 'suggested' while an AI-added event is untouched, 'edited' once its category or % changed, null for everything else. */
+/** What the model proposed for an entry, kept on the event so any later change can be read off against it. */
+export type AiMark = { sid: string; cat: string; pct: number; type?: 'training' | 'recovery'; time?: string; note?: string; timeGuess?: boolean };
+export const aiMark = (e: Event): AiMark | undefined => e.custom_data?.ai as AiMark | undefined;
+/** 'suggested' while an AI-added event is untouched, 'edited' once anything about it changed, null for everything else. */
 export const aiState = (e: Event): 'suggested' | 'edited' | null => {
-  const a = e.custom_data?.ai as { cat?: string; pct?: number } | undefined;
+  const a = aiMark(e);
   if (!a) return null;
-  return a.cat === e.category && a.pct === loadOf(e) ? 'suggested' : 'edited';
+  const same = a.cat === e.category && a.pct === loadOf(e) && (a.type === undefined || a.type === e.type)
+    && (a.time === undefined || a.time === e.custom_data?.time) && (a.note === undefined || (a.note ?? '') === (e.notes ?? ''));
+  return same ? 'suggested' : 'edited';
 };
 
 type Ex = { d: string; text: string; load: number; rest: number };
@@ -135,9 +140,15 @@ export const toEvent = (days: AppState['days'], day: string, s: Suggestion, gid:
   const lvl = levelFor(days, s.stim);
   return {
     type: s.stim.type, category: s.stim.name, intensity: subjectiveFor(lvl), objectiveIntensity: lvl, duration: '<1h' as Duration, date: day,
-    notes: s.note, custom_data: { sid: s.stim.id, load: s.pct, ...(s.time ? { time: s.time } : {}), ai: { sid: gid, cat: s.stim.name, pct: s.pct, ...(s.guessed ? { timeGuess: true } : {}) } },
+    notes: s.note, custom_data: { sid: s.stim.id, load: s.pct, ...(s.time ? { time: s.time } : {}), ai: { sid: gid, cat: s.stim.name, pct: s.pct, type: s.stim.type, ...(s.time ? { time: s.time } : {}), note: s.note ?? '', ...(s.guessed ? { timeGuess: true } : {}) } },
   };
 };
+
+/** The same entry moved to another circle (either side): category, type and circle id change; the % and time stay, the level follows the new circle. */
+export const reassign = (days: AppState['days'], e: Event, to: Stimulus): Event => ({
+  ...e, type: to.type, category: to.name, objectiveIntensity: levelFor(days, to), intensity: subjectiveFor(levelFor(days, to)),
+  custom_data: { ...e.custom_data, sid: to.id },
+});
 
 /* ---------- felt check ---------- */
 export type Felt = -1 | 0 | 1;   // -1 lighter than the number says, 0 about right, 1 heavier
@@ -147,7 +158,7 @@ export const writeFelt = (d: string, v: Felt, bal: number) => { try { localStora
 
 /* ---------- log ---------- */
 const QKEY = 'omk_inflog_q';
-type Q = { kind: 'generate' | 'felt'; day: string; payload: object; at: string };
+type Q = { kind: 'generate' | 'felt' | 'edit'; day: string; payload: object; at: string };
 const readQ = (): Q[] => { try { return JSON.parse(localStorage.getItem(QKEY) || '[]') as Q[]; } catch { return []; } };
 const writeQ = (q: Q[]) => { try { localStorage.setItem(QKEY, JSON.stringify(q.slice(-200))); } catch { /* quota */ } };
 let flushing = false;
