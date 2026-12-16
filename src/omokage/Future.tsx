@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom';
 import { Belt, Fly } from './Art';
 import { addImage, copyImages, dropImages, useImg, type ImgRef } from './images';
 import { imgsOf, useItems, type Item } from './items';
-import { CRIMSON, INK, INK2, SKY, ago, todayStr } from './skins';
+import { CRIMSON, INK, INK2, SKY, ago, fromDstr, todayStr } from './skins';
 import { Typing } from './Typing';
 import { Viewer, type Shot } from './Viewer';
 import { PinEdit } from './PinEdit';
@@ -375,7 +375,7 @@ export const Future = () => {
     })()}
     {open && !editing && !moving && <ArtifactSheet item={open} onClose={() => setSheetId(null)}
       onOpenPhoto={k => openPic([open], open, k)} onEdit={() => setEditing(open)} onMove={() => setMoving([open.id])}
-      onTrash={() => { toTrash(open); setSheetId(null); setPageId(null); }} env={{ kids }} onSize={s => setSize(open, s)} onFlag={() => flag(open)} />}
+      onTrash={() => { toTrash(open); setSheetId(null); setPageId(null); }} onWhen={v => update(open.id, { meta: { ...(open.meta ?? {}), when: v || undefined } })} env={{ kids }} onSize={s => setSize(open, s)} onFlag={() => flag(open)} />}
     {moving && <MoveSheet ids={moving} items={mine} onClose={() => setMoving(null)} onPick={to => { moveTo(moving, to); setToast(`Moved to ${nameOf(to, byId)}`); setMoving(null); setSel(null); if (sheetId) setSheetId(null); setPageId(null); }} />}
     {editing && <PinEdit item={editing} onClose={() => setEditing(null)} onSave={(body, imgs) => { const { images: _i, ...meta } = (editing.meta ?? {}) as Record<string, unknown>; update(editing.id, { body, meta: imgs.length ? { ...meta, images: imgs } : meta }); setEditing(null); }} />}
   </>;
@@ -485,6 +485,7 @@ export const Future = () => {
         </div>
         {here === ROOT && photoItems.length > 0 && !sel && <button className="chip press" style={{ height: 32 }} onClick={() => setAllPhotos(true)}>Photos · {photoItems.reduce((n, i) => n + imgsOf(i).length, 0)}</button>}
         {here === INBOX && !sel && list.some(i => !isCapsule(i)) && <button className="chip on press" style={{ height: 32, padding: '0 14px' }} onClick={() => setPageId(list.find(i => !isCapsule(i))!.id)}>Sort</button>}
+        {here !== ROOT && here !== INBOX && here !== TRASH && !sel && byId.get(here) && <WhenChip v={String(byId.get(here)!.meta?.when ?? '')} set={v => { const c = byId.get(here)!; update(here, { meta: { ...(c.meta ?? {}), when: v || undefined } }); }} />}
         {list.length > 0 && <button className="press caps" style={{ padding: '6px 0' }} onClick={() => setSel(sel ? null : new Set())}>{sel ? 'done' : 'select'}</button>}
       </div>
 
@@ -538,3 +539,11 @@ export const Future = () => {
     </div>
   );
 };
+
+/** A plan's day: dated capsules and artifacts show up ahead of now on Home's trail. */
+export const WhenChip = ({ v, set }: { v: string; set: (v: string) => void }) => (
+  <label className={`chip press ${v ? 'on' : ''}`} style={{ height: 32, position: 'relative', overflow: 'hidden', ...(v ? { background: CRIMSON } : {}) }}>
+    {v ? fromDstr(v).toLocaleDateString('en', { month: 'short', day: 'numeric', year: fromDstr(v).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }) : 'date'}
+    <input type="date" value={v} onChange={e => set(e.target.value)} aria-label="Date" style={{ position: 'absolute', inset: 0, opacity: 0 }} />
+  </label>
+);

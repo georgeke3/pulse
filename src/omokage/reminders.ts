@@ -2,9 +2,10 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../store';
 import { cloud, functionsUrl } from '../cloudClient';
-import { dailyOpen } from './daily';
+import { dailyOpen, getPulseDays } from './daily';
+import { useItems } from './items';
+import { reviewDue, useProposals } from './threads';
 import { useAnswers } from './qa';
-import { isStim } from './special';
 import { getCutoff, todayStr } from './skins';
 
 type BadgeNav = Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
@@ -15,6 +16,8 @@ export const canRemind = () => !!cloud && 'serviceWorker' in navigator && 'PushM
 export const useBadge = () => {
   const { state } = useApp();
   const answers = useAnswers();
+  const { items } = useItems();
+  const { open } = useProposals();
   const [wake, setWake] = useState(0);
   useEffect(() => {
     const f = () => setWake(n => n + 1);   // also re-count on the way out, and when the day has rolled over
@@ -27,12 +30,22 @@ export const useBadge = () => {
       today,
       answered: Object.keys(td?.answers ?? {}).length,
       questions: state.config.daily_questions.length,
-      stimuli: (td?.events ?? []).filter(e => isStim(e.type)).length,
+      pulseDays: getPulseDays(),
+      lastWritten: lastWritten(state.days, items),
       answerDays: answers.map(a => a.day),
+      review: reviewDue(open),
     }).length;
     const nav = navigator as BadgeNav;
     void (n ? nav.setAppBadge?.(n) : nav.clearAppBadge?.())?.catch(() => undefined);
-  }, [state.days, state.config.daily_questions.length, answers, wake]);
+  }, [state.days, state.config.daily_questions.length, answers, items, open, wake]);
+};
+
+/** Newest day with a dump or a day note. */
+export const lastWritten = (days: Record<string, { note?: string }>, items: { kind: string; day: string }[]) => {
+  let m: string | null = null;
+  for (const [d, v] of Object.entries(days)) if (v.note?.trim() && (!m || d > m)) m = d;
+  for (const i of items) if (i.kind === 'dump' && (!m || i.day > m)) m = i.day;
+  return m;
 };
 
 export interface Times { morning: number | null; evening: number | null }
@@ -48,7 +61,7 @@ const save = async (sub: PushSubscription, questions: number) => {
   await cloud!.request('POST', 'omokage_push_subs', {
     query: { on_conflict: 'endpoint' },
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: [{ endpoint: sub.endpoint, p256dh: j.keys!.p256dh, auth: j.keys!.auth, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, cutoff: getCutoff(), questions, ...getTimes() }],
+    body: [{ endpoint: sub.endpoint, p256dh: j.keys!.p256dh, auth: j.keys!.auth, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, cutoff: getCutoff(), questions, pulse_days: getPulseDays(), ...getTimes() }],
   });
 };
 

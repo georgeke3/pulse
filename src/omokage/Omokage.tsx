@@ -10,6 +10,10 @@ import { Present } from './Present';
 import { StimuliProvider } from './stimuli';
 import { PulseFlow } from './Pulse';
 import { DayCheck } from './DayCheck';
+import { Trail } from './Trail';
+import { Now } from './Now';
+import { useAutoRead } from './Review';
+import { ThreadsProvider } from './threads';
 import { Typing } from './Typing';
 import { GROUND, INK2, dayNow, fromDstr, todayStr, type Mode } from './skins';
 import { Settings } from './Settings';
@@ -45,6 +49,7 @@ const Inner = () => {
   }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { warmArt(); }, []);
   useBadge();
+  useAutoRead();
   const nq = state.config.daily_questions.length;
   const [pulse, setPulse] = useNavState<{ day?: string } | null>('app.pulse', null);
   const [settings, setSettings] = useNavState('app.settings', false);
@@ -54,6 +59,7 @@ const Inner = () => {
   // keep the reminder service's copy of this device current (time zone, day cutoff)
   useEffect(() => { void refreshSub(nq).catch(() => undefined); }, [nq, tick]);
   const [dump, setDump] = useNavState('app.dump', false);
+  const [pview, setPview] = useNavState<'now' | 'circles'>('present.view', 'now');
   // jump to a place with its state preset (a day's full page, an answer, a pin…); ‹ returns here exactly
   const go = (m: Mode, patch?: Record<string, unknown>) => { haptic(6); nav.go(m, patch); };
   const now = dayNow();
@@ -103,7 +109,7 @@ const Inner = () => {
   }, []);
   const sub: Record<Mode, string> = {
     home: '', past: 'what was', future: 'what may be',
-    present: pday ? `${fromDstr(pday).toLocaleDateString('en', { weekday: 'long' })}, looking back` : `${now.toLocaleDateString('en', { weekday: 'long' })}, the day so far`,
+    present: pday ? `${fromDstr(pday).toLocaleDateString('en', { weekday: 'long' })}, looking back` : pview === 'circles' ? `${now.toLocaleDateString('en', { weekday: 'long' })}, the day so far` : now.toLocaleDateString('en', { weekday: 'long' }).toLowerCase(),
   };
 
   return (
@@ -117,9 +123,10 @@ const Inner = () => {
         <span className="s">{sub[mode]}</span>
       </header>
       <main className="body" key={mode + tick}>
-        {mode === 'home' && <Home go={go} onPulse={d => setPulse({ day: d })} onBalance={() => setBalance(true)} />}
+        {mode === 'home' && <HomeTab go={go} onPulse={d => setPulse({ day: d })} onBalance={() => setBalance(true)} />}
         {mode === 'past' && <Past />}
-        {mode === 'present' && <Present day={day} onExitDay={() => setPday(null)} onDump={() => setDump(true)} onPulse={() => setPulse({})} onBalance={() => setBalance(true)} />}
+        {mode === 'present' && !pday && pview === 'now' && <Now onPulse={() => setPulse({})} onCircles={() => setPview('circles')} />}
+        {mode === 'present' && (pday || pview === 'circles') && <Present day={day} onExitDay={() => setPday(null)} onDump={() => setDump(true)} onPulse={() => setPulse({})} onBalance={() => setBalance(true)} />}
         {mode === 'future' && <Future />}
       </main>
       <nav className="tabs">
@@ -140,4 +147,15 @@ const Inner = () => {
   );
 };
 
-export const Omokage = () => <ItemsProvider><RhythmProvider><StimuliProvider><Inner /></StimuliProvider></RhythmProvider></ItemsProvider>;
+/** Home is the trail; "days" flips to the calendar and day pages (and back). */
+const HomeTab = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<string, unknown>) => void; onPulse: (day?: string) => void; onBalance: () => void }) => {
+  const [view, setView] = useNavState<'trail' | 'days'>('home.view', 'trail');
+  const [, setFull] = useNavState<string | null>('home.full', null);
+  if (view === 'trail') return <div className="screen" style={{ padding: 0 }}><Trail onDays={() => setView('days')} onDay={d => { setView('days'); setFull(d); }} /></div>;
+  return <>
+    <button className="press" onClick={() => { haptic(6); setView('trail'); }} style={{ position: 'absolute', right: 22, top: -34, zIndex: 4, fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: INK2, padding: '6px 0' }}>trail</button>
+    <Home go={go} onPulse={onPulse} onBalance={onBalance} />
+  </>;
+};
+
+export const Omokage = () => <ItemsProvider><ThreadsProvider><RhythmProvider><StimuliProvider><Inner /></StimuliProvider></RhythmProvider></ThreadsProvider></ItemsProvider>;

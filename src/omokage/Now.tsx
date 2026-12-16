@@ -1,0 +1,103 @@
+// Present: the release valve. One big Dump (voice or text, any time, about any stretch), the pulse when it is a pulse day,
+// and what you dumped lately. The old circles are one tap away for anyone who still wants to log that way.
+import { useEffect, useMemo, useState } from 'react';
+import { useApp } from '../store';
+import { Fly } from './Art';
+import { isPulseDay } from './daily';
+import { haptic } from './haptics';
+import { imgsOf, useItems } from './items';
+import type { ImgRef } from './images';
+import { Sym } from './Sym';
+import { Typing } from './Typing';
+import { useNavState } from './nav';
+import { GOLD, INK, INK2, SKY, ago, dayNow, dstr, fromDstr, getCutoff, todayStr } from './skins';
+
+type About = { from: string; to?: string };
+const shiftDay = (n: number) => { const d = dayNow(); d.setDate(d.getDate() + n); return dstr(d); };
+const aboutWords = (a: About) => {
+  const t = todayStr();
+  if (!a.to) return a.from === t ? 'now' : a.from === shiftDay(-1) ? 'yesterday' : fromDstr(a.from).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
+  return a.from === shiftDay(-6) && a.to === t ? 'this week' : `${fromDstr(a.from).toLocaleDateString('en', { month: 'short', day: 'numeric' })} – ${fromDstr(a.to).toLocaleDateString('en', { month: 'short', day: 'numeric' })}`;
+};
+
+/** When a dump is about: now (default), yesterday, the past week, or any day you pick. */
+const AboutPick = ({ v, set }: { v: About; set: (a: About) => void }) => {
+  const t = todayStr(), opts: [string, About][] = [['now', { from: t }], ['yesterday', { from: shiftDay(-1) }], ['this week', { from: shiftDay(-6), to: t }]];
+  const on = (a: About) => a.from === v.from && a.to === v.to;
+  return (
+    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', margin: '2px 0 6px' }}>
+      <span style={{ fontSize: 12, color: INK2, marginRight: 2 }}>about</span>
+      {opts.map(([n, a]) => <button key={n} className={`chip press ${on(a) ? 'on' : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => { haptic(6); set(a); }} style={{ height: 30 }}>{n}</button>)}
+      <label className={`chip press ${opts.some(([, a]) => on(a)) ? '' : 'on'}`} style={{ height: 30, position: 'relative', overflow: 'hidden' }}>
+        {opts.some(([, a]) => on(a)) ? 'a day…' : aboutWords(v)}
+        <input type="date" max={t} value={v.from} onChange={e => e.target.value && set({ from: e.target.value })} style={{ position: 'absolute', inset: 0, opacity: 0 }} aria-label="Pick a day" />
+      </label>
+    </div>
+  );
+};
+
+export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: () => void }) => {
+  const { state } = useApp();
+  const { items, add, update, remove } = useItems();
+  const [edit, setEdit] = useNavState<string | 'new' | null>('present.dump', null);
+  const [about, setAbout] = useState<About>({ from: todayStr() });
+  const [burst, setBurst] = useState(0);
+  const today = todayStr(), td = state.days[today], nq = state.config.daily_questions.length, answered = Object.keys(td?.answers ?? {}).length;
+  const pulseDue = isPulseDay(today) && answered < nq;
+  const recent = useMemo(() => items.filter(i => i.kind === 'dump').sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30), [items]);
+  const cur = edit && edit !== 'new' ? items.find(i => i.id === edit) : undefined;
+  useEffect(() => { if (edit === 'new') setAbout({ from: todayStr() }); else if (cur) setAbout({ from: cur.day, to: (cur.meta?.to as string) || undefined }); }, [edit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = (text: string, _tags: string[], imgs: ImgRef[]) => {
+    const body = text.trim();
+    const meta = { ...(cur?.meta ?? {}), to: about.to, images: imgs.length ? imgs : undefined };
+    if (cur) { if (body) update(cur.id, { body, meta }); setEdit(null); return; }
+    setEdit(null);
+    if (!body && !imgs.length) return;
+    add({ kind: 'dump', body, day: about.from, meta });
+    haptic(18); setBurst(b => b + 1);
+  };
+
+  return (
+    <div className="screen" style={{ paddingBottom: 8 }}>
+      {pulseDue && (
+        <button className="press" onClick={() => { haptic(8); onPulse(); }} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '6px 0 14px', textAlign: 'left' }}>
+          <span style={{ width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'rgba(200,161,90,.14)', boxShadow: `inset 0 0 0 1px ${GOLD}55` }}><Sym n="sparkle" on s={20} /></span>
+          <span style={{ flex: 1 }}><span className="it" style={{ fontSize: 20, display: 'block' }}>Pulse</span><span style={{ fontSize: 12.5, color: INK2 }}>{answered ? `${nq - answered} left` : `${nq} questions`}</span></span>
+          <span style={{ color: INK2, fontSize: 18 }}>›</span>
+        </button>
+      )}
+
+      <div className="scroll grow" style={{ margin: '0 -24px', padding: '0 24px 8px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 24px), transparent)' }}>
+        {recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
+        {recent.map(i => (
+          <button key={i.id} className="press" onClick={() => { haptic(6); setEdit(i.id); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px 0', borderBottom: '1px solid rgba(43,50,71,.07)' }}>
+            <span style={{ fontSize: 11.5, color: INK2 }}>{ago(dstr(new Date(i.at))) === 'today' ? new Date(i.at).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }) : ago(dstr(new Date(i.at)))}{(i.day !== dstr(new Date(Date.parse(i.at) - getCutoff() * 36e5)) || i.meta?.to) ? ` · about ${aboutWords({ from: i.day, to: i.meta?.to as string | undefined })}` : ''}</span>
+            <span className="it" style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 16, lineHeight: 1.4, color: INK, marginTop: 2 }}>{i.body}</span>
+          </button>
+        ))}
+      </div>
+
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '14px 0 6px' }}>
+        <button className="press" onClick={onCircles} style={{ position: 'absolute', left: 0, bottom: 10, fontSize: 13, color: INK2, padding: '8px 0', fontFamily: 'var(--serif)', fontStyle: 'italic' }}>circles</button>
+        <button className="press" aria-label="Dump" onClick={() => { haptic(10); setEdit('new'); }}
+          style={{ position: 'relative', width: 112, height: 112, borderRadius: '50%', background: 'radial-gradient(circle at 40% 35%, #fff 0%, #F4F1EA 60%, #EAE4D6 100%)', boxShadow: '0 0 0 1px rgba(43,50,71,.10), 0 14px 34px rgba(43,50,71,.14), inset 0 -6px 14px rgba(200,161,90,.16)', display: 'grid', placeItems: 'center' }}>
+          <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}><Sym n="wisp" on s={30} /><span className="it" style={{ fontSize: 17, color: INK }}>Dump</span></span>
+          {burst > 0 && <svg key={burst} viewBox="0 0 200 200" style={{ position: 'absolute', left: -44, top: -80, width: 200, height: 200, pointerEvents: 'none', overflow: 'visible' }} aria-hidden="true">
+            {[[70, 120, .6, SKY, 0], [120, 110, .5, GOLD, .15], [96, 130, .4, INK, .3], [140, 135, .35, SKY, .45]].map(([x, y, s, c, d], k) => (
+              <g key={k} style={{ animation: `dumpfly 1.6s ${d}s cubic-bezier(.2,.7,.3,1) both`, transformOrigin: `${x}px ${y}px` }}><Fly x={x as number} y={y as number} s={s as number} c={c as string} o={.9} /></g>))}
+          </svg>}
+        </button>
+        <button className="press" onClick={() => { haptic(6); onPulse(); }} style={{ position: 'absolute', right: 0, bottom: 10, fontSize: 13, color: '#B08A3A', padding: '8px 0', fontFamily: 'var(--serif)', fontStyle: 'italic' }}>pulse</button>
+      </div>
+
+      {edit && (
+        <Typing mode="present" label={cur ? 'present · a dump' : 'present · dump'} prompt={cur ? 'Change anything.' : 'Whatever is on your mind.'} placeholder="Say it however it comes…"
+          initialText={cur?.body ?? ''} initialImages={cur ? imgsOf(cur) : []} photos autoFocus={false}
+          aside={<AboutPick v={about} set={setAbout} />}
+          onCancel={() => setEdit(null)} onSave={save}
+          onDelete={cur ? () => { remove(cur.id); setEdit(null); } : undefined} />
+      )}
+    </div>
+  );
+};

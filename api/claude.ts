@@ -2,7 +2,9 @@
 // key never reaches the browser, and retries when the model is overloaded.
 // Drop-in replacement for api/gemini.ts: same request (POST {prompt} with a Supabase Bearer
 // token) and same responses ({text, model} on success; {error, notes, why} on failure).
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
+const DEFAULT_MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
+// callers may ask for a bigger model for the few jobs that need judgment (the trail's reader); nothing else is allowed
+const ALLOWED = new Set(['claude-haiku-5-5', 'claude-sonnet-5-5']);
 const BASE = 'https://api.anthropic.com/v1/messages';
 const MAX_TOKENS = 4096;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -22,7 +24,10 @@ export default async function handler(req: any, res: any) {
   const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
   if (!(await signedIn(token))) return res.status(401).json({ error: 'Sign in first.' });
 
-  const prompt = typeof req.body === 'string' ? JSON.parse(req.body || '{}').prompt : req.body?.prompt;
+  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body ?? {});
+  const prompt = body.prompt;
+  const MODEL = typeof body.model === 'string' && ALLOWED.has(body.model) ? body.model : DEFAULT_MODEL;
+  const slow = MODEL !== DEFAULT_MODEL && /sonnet/.test(MODEL);
   if (!prompt || typeof prompt !== 'string') return res.status(400).json({ error: 'Missing prompt.' });
 
   const notes: string[] = []; let why = '';
@@ -43,7 +48,7 @@ export default async function handler(req: any, res: any) {
           thinking: { type: 'disabled' },
           messages: [{ role: 'user', content: prompt }],
         }),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(slow ? 50000 : 25000),
       });
       if (!r.ok) {
         notes.push(`${MODEL}: ${r.status}`);

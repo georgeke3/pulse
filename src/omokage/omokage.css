@@ -222,3 +222,5 @@ html, body { margin: 0; background: #FAF8F3; overscroll-behavior: none; }
 .omk .selbar button { color: #fff; font-size: 14px; white-space: nowrap; }
 .omk .selbar button:disabled { opacity: .35; }
 @media (prefers-reduced-motion: reduce) { .omk .cgrid.selecting .ctile { animation: none !important; } }
+
+@keyframes dumpfly { 0% { opacity: 0; transform: translate(0, 30px) scale(.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -70px) scale(1.1) rotate(8deg); } }

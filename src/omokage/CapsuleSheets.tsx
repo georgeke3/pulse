@@ -19,8 +19,8 @@ const Shape = ({ s, on }: { s: Size; on: boolean }) => {
 };
 
 /** Options for an artifact: its size, where it lives, edit, delete. */
-export const ArtifactSheet = ({ item, env, onClose, onOpenPhoto, onEdit, onMove, onTrash, onSize, onFlag }: {
-  item: Item; env: Env; onClose: () => void; onOpenPhoto: (k: number) => void; onEdit: () => void; onMove: () => void; onTrash: () => void;
+export const ArtifactSheet = ({ item, env, onClose, onOpenPhoto, onEdit, onMove, onTrash, onSize, onFlag, onWhen }: {
+  item: Item; env: Env; onClose: () => void; onOpenPhoto: (k: number) => void; onEdit: () => void; onMove: () => void; onTrash: () => void; onWhen: (v: string) => void;
   onSize: (s: Size | null) => void; onFlag: () => void;
 }) => {
   const a = classify(item), size = sizeOf(a, env), picked = typeof item.meta?.size === 'string';
@@ -42,6 +42,11 @@ export const ArtifactSheet = ({ item, env, onClose, onOpenPhoto, onEdit, onMove,
           {picked && <button className="chip press" onClick={() => onSize(null)} style={{ height: 40, fontSize: 12 }}>auto</button>}
         </div>
 
+        <div className="caps" style={{ margin: '16px 0 8px' }}>When</div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="date" value={String(item.meta?.when ?? '')} onChange={e => onWhen(e.target.value)} aria-label="When" style={{ height: 40, fontSize: 15, border: 0, borderBottom: '1px solid rgba(43,50,71,.16)', background: 'transparent', color: INK2, fontFamily: 'inherit' }} />
+          {typeof item.meta?.when === 'string' && <button className="chip press" style={{ height: 34, fontSize: 12 }} onClick={() => onWhen('')}>clear</button>}
+        </div>
         {(a.link || a.text || a.imgs.length > 0) && <div className="caps" style={{ margin: '18px 0 8px' }}>In full</div>}
         {a.link && <div className="pinned" style={{ padding: 14 }}><LinkCard link={a.link} note={a.text} open /></div>}
         {!a.link && a.imgs.length > 0 && (

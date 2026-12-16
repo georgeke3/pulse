@@ -48,7 +48,7 @@ export async function directClaude(prompt: string, key: string, fetchFn: Fetch =
 }
 
 /** Prefers the server-side key (signed in); falls back to the key saved in Settings. */
-export async function generateText(prompt: string, localKey?: string): Promise<string> {
+export async function generateText(prompt: string, localKey?: string, model?: string): Promise<string> {
   const token = cloudConfigured ? cloud?.getSession()?.access_token : undefined;
   let serverError = '';
   if (token) {
@@ -56,7 +56,7 @@ export async function generateText(prompt: string, localKey?: string): Promise<s
       const r = await fetch('/api/claude', {
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify(model ? { prompt, model } : { prompt }),
       });
       if (r.ok) return (await r.json()).text as string;
       const j = await r.json().catch(() => ({}));

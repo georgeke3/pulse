@@ -9,7 +9,7 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-interface Sub { endpoint: string; user_id: string; p256dh: string; auth: string; tz: string; cutoff: number; questions: number; morning: number | null; evening: number | null; last_sent: string | null }
+interface Sub { endpoint: string; user_id: string; p256dh: string; auth: string; tz: string; cutoff: number; questions: number; morning: number | null; evening: number | null; last_sent: string | null; pulse_days: number[] | null }
 
 const config = async () => {
   const read = async () => {
@@ -31,24 +31,30 @@ const localParts = (tz: string, at: Date) => {
   return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
 };
 
-// Mirrors src/omokage/daily.ts
+// Mirrors src/omokage/daily.ts: pulse on its weekdays, a dump once a week, two questions a week, review when enough waits.
 const openToday = async (s: Sub, today: string) => {
   const [y, m, d] = today.split('-').map(Number);
-  const t = new Date(Date.UTC(y, m - 1, d));
+  const t = new Date(Date.UTC(y, m - 1, d)), weekday = t.getUTCDay();
+  const ago = (n: number) => new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10);
   t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
   const monday = t.toISOString().slice(0, 10);
-  const [days, events, items] = await Promise.all([
+  const [days, notes, dumps, items, props] = await Promise.all([
     db.from('pulse_days').select('answers').eq('user_id', s.user_id).eq('day', today).maybeSingle(),
-    db.from('pulse_events').select('id', { count: 'exact', head: true }).eq('user_id', s.user_id).eq('day', today).in('type', ['training', 'recovery']),
+    db.from('pulse_days').select('day').eq('user_id', s.user_id).gt('day', ago(7)).lte('day', today).neq('note', ''),
+    db.from('omokage_items').select('id', { count: 'exact', head: true }).eq('user_id', s.user_id).eq('kind', 'dump').gt('day', ago(7)),
     db.from('omokage_items').select('day, meta').eq('user_id', s.user_id).eq('kind', 'past').gte('day', monday).lte('day', today),
+    db.from('omokage_proposals').select('weight, created_at').eq('user_id', s.user_id).eq('status', 'open'),
   ]);
-  const err = days.error ?? events.error ?? items.error;
+  const err = days.error ?? notes.error ?? dumps.error ?? items.error ?? props.error;
   if (err) throw err;
   const week = new Set((items.data ?? []).filter(i => !i.meta?.dump).map(i => i.day as string));
+  const open = props.data ?? [];
+  const review = open.reduce((a, p) => a + (p.weight as number), 0) >= 6 || open.some(p => Date.now() - Date.parse(p.created_at as string) > 10 * 864e5);
   return [
-    ...(Object.keys(days.data?.answers ?? {}).length < s.questions ? ['Evening pulse'] : []),
-    ...(!events.count ? ['Log a stimulus'] : []),
+    ...((s.pulse_days ?? [0, 2, 4]).includes(weekday) && Object.keys(days.data?.answers ?? {}).length < s.questions ? ['Pulse'] : []),
+    ...(!(notes.data ?? []).length && !dumps.count ? ['Dump'] : []),
     ...(week.size < 2 && !week.has(today) ? ['Answer a question'] : []),
+    ...(review ? ['Review'] : []),
   ];
 };
 

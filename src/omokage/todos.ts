@@ -5,7 +5,9 @@
 import { useApp } from '../store';
 import { useItems } from './items';
 import { useAnchorStatus, useAnswers } from './qa';
-import { isStim } from './special';
+import { isPulseDay } from './daily';
+import { lastWritten } from './reminders';
+import { reviewDue, useProposals } from './threads';
 import { dayNow, dstr, todayStr, type Mode } from './skins';
 
 export interface Todo { label: string; done: boolean; act: () => void; hint?: string }
@@ -21,13 +23,15 @@ export const useTodos = (go: Go, onPulse: () => void) => {
   // source: daily habits
   const nq = state.config.daily_questions.length, answered = Object.keys(td?.answers ?? {}).length;
   const inbox = items.filter(i => i.kind === 'future' && (i.board || 'Inbox') === 'Inbox').length;
-  const stimN = (td?.events ?? []).filter(e => isStim(e.type)).length;
+  const { open } = useProposals();
+  const lw = lastWritten(state.days, items), dumpedWeek = !!lw && (Date.parse(today) - Date.parse(lw)) / 864e5 < 7;
   const monday = (() => { const d = dayNow(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dstr(d); })();
   const qWeek = new Set(answers.filter(a => a.day >= monday && a.day <= today).map(a => a.day)).size;
   const told = !!td?.note?.trim(), ansToday = answers.some(a => a.day === today);
   const critical: Todo[] = [
-    { label: answered >= nq ? 'Evening pulse, done' : answered ? `Evening pulse · ${nq - answered} left` : 'Evening pulse', done: answered >= nq, act: () => onPulse() },
-    { label: stimN ? `Logged today · ${stimN}` : 'Log at least one stimulus', done: stimN > 0, act: () => go('present') },
+    ...(isPulseDay(today) ? [{ label: answered >= nq ? 'Pulse, done' : answered ? `Pulse · ${nq - answered} left` : 'Pulse', done: answered >= nq, act: () => onPulse() }] : []),
+    { label: dumpedWeek ? 'Dumped this week' : 'Dump something this week', done: dumpedWeek, act: () => go('present') },
+    ...(reviewDue(open) ? [{ label: `Review · ${open.length}`, done: false, act: () => go('past') }] : []),
     { label: qWeek >= 2 ? `Questions this week · ${qWeek} of 2` : `Answer a question · ${qWeek} of 2 this week`, done: qWeek >= 2, act: () => go('past') },
   ];
   const optional: Todo[] = [

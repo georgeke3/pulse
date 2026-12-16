@@ -5,7 +5,7 @@ import { todayStr } from './skins';
 
 export const imgsOf = (i: Item): ImgRef[] => (Array.isArray(i.meta?.images) ? (i.meta!.images as ImgRef[]) : []);
 export interface Item {
-  id: string; kind: 'past' | 'future'; day: string; at: string;
+  id: string; kind: 'past' | 'future' | 'dump'; day: string; at: string;
   board?: string | null; title?: string | null; body: string; meta?: Record<string, unknown>;
 }
 interface Ctx { items: Item[]; add: (i: Omit<Item, 'id' | 'at' | 'day'> & { day?: string; id?: string }) => string; put: (i: Item) => void; remove: (id: string) => void; update: (id: string, patch: Partial<Pick<Item, 'board' | 'body' | 'meta' | 'title'>>) => void }
