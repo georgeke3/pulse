@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../store';
 import { Fly } from './Art';
+import { generateText } from '../claude';
 import { isPulseDay } from './daily';
 import { haptic } from './haptics';
 import { imgsOf, useItems } from './items';
@@ -36,17 +37,32 @@ const AboutPick = ({ v, set }: { v: About; set: (a: About) => void }) => {
   );
 };
 
+const WHEN = /\b(last night|yesterday|this (week|weekend|morning)|past (few|couple|two|three) (days|weeks)|on (mon|tues|wednes|thurs|fri|satur|sun)day|(mon|tues|wednes|thurs|fri|satur|sun)day|the other day|all week|since|weekend)\b/i;
+/** Ask the small model what day or span a dump is about, from the words and the moment it was written. */
+const guessAbout = async (text: string): Promise<About | null> => {
+  try {
+    const now = new Date(), t = todayStr();
+    const when = now.toLocaleString('en', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const raw = await generateText(`Someone wrote this note at ${when}; their day is ${t} (it rolls over in the early morning).\n\n<note>\n${text.slice(0, 1500)}\n</note>\n\nWhat day or span is it mostly about? "last night" means the night before ${t} unless it is clearly still that night. Reply with only JSON: {"from":"yyyy-mm-dd","to":"yyyy-mm-dd or null"}. If it is about today, from is ${t} and to is null.`);
+    const m = raw.match(/\{[\s\S]*\}/); if (!m) return null;
+    const j = JSON.parse(m[0]), ok = (x: unknown): x is string => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x) && x <= t;
+    if (!ok(j.from)) return null;
+    return { from: j.from, to: ok(j.to) && j.to > j.from ? j.to : undefined };
+  } catch { return null; }
+};
+
 export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: () => void }) => {
   const { state } = useApp();
   const { items, add, update, remove } = useItems();
   const [edit, setEdit] = useNavState<string | 'new' | null>('present.dump', null);
   const [about, setAbout] = useState<About>({ from: todayStr() });
+  const [picked, setPicked] = useState(false);
   const [burst, setBurst] = useState(0);
   const today = todayStr(), td = state.days[today], nq = state.config.daily_questions.length, answered = Object.keys(td?.answers ?? {}).length;
   const pulseDue = isPulseDay(today) && answered < nq;
   const recent = useMemo(() => items.filter(i => i.kind === 'dump').sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30), [items]);
   const cur = edit && edit !== 'new' ? items.find(i => i.id === edit) : undefined;
-  useEffect(() => { if (edit === 'new') setAbout({ from: todayStr() }); else if (cur) setAbout({ from: cur.day, to: (cur.meta?.to as string) || undefined }); }, [edit]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPicked(false); if (edit === 'new') setAbout({ from: todayStr() }); else if (cur) setAbout({ from: cur.day, to: (cur.meta?.to as string) || undefined }); }, [edit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = (text: string, _tags: string[], imgs: ImgRef[]) => {
     const body = text.trim();
@@ -54,8 +70,10 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
     if (cur) { if (body) update(cur.id, { body, meta }); setEdit(null); return; }
     setEdit(null);
     if (!body && !imgs.length) return;
-    add({ kind: 'dump', body, day: about.from, meta });
+    const id = add({ kind: 'dump', body, day: about.from, meta });
     haptic(18); setBurst(b => b + 1);
+    // left on "now" but written about another time ("last night", "this week", "on monday"): work out when it is about
+    if (!picked && WHEN.test(body)) void guessAbout(body).then(g => { if (g && (g.from !== about.from || g.to)) update(id, { day: g.from, meta: { ...meta, to: g.to, aboutGuess: true } }); });
   };
 
   return (
@@ -94,7 +112,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
       {edit && (
         <Typing mode="present" label={cur ? 'present · a dump' : 'present · dump'} prompt={cur ? 'Change anything.' : 'Whatever is on your mind.'} placeholder="Say it however it comes…"
           initialText={cur?.body ?? ''} initialImages={cur ? imgsOf(cur) : []} photos autoFocus={false}
-          aside={<AboutPick v={about} set={setAbout} />}
+          aside={<AboutPick v={about} set={a => { setPicked(true); setAbout(a); }} />}
           onCancel={() => setEdit(null)} onSave={save}
           onDelete={cur ? () => { remove(cur.id); setEdit(null); } : undefined} />
       )}

@@ -7,7 +7,8 @@ import { useItems } from './items';
 import { applyProposal, lastReadAt, readNow, unread } from './reader';
 import { useProposals, useThreads, type Proposal } from './threads';
 import { build } from './trailModel';
-import { TrailSheet, type Pick } from './TrailSheet';
+import { LevelBadge, TrailSheet, type Pick } from './TrailSheet';
+import type { TRow } from './threads';
 import { EMBER, INK, INK2, SEPIA, SKY, ago, todayStr } from './skins';
 
 const busyRef = { on: false };
@@ -57,9 +58,9 @@ export const useAutoRead = () => {
 const what = (p: Proposal, name: (id?: string | null) => string) => {
   const x = p.payload;
   if (p.kind === 'question') return { k: 'a question', t: String(x.text ?? '') };
-  if (p.kind === 'end') return { k: `ending · ${name(p.target)}`, t: `${name(p.target)} is over` };
+  if (p.kind === 'end') return { k: 'ending', t: `${name(p.target)} is over` };
   if (p.kind === 'change') return { k: `${name(p.target)}`, t: `${x.w >= 3 ? 'heavier' : x.w <= 1 ? 'lighter' : 'steady'}, ${x.tone < 0 ? 'draining' : x.tone > 0 ? 'fueling' : 'mixed'}` };
-  return { k: `new ${x.level}${x.parent ? ` · ${name(x.parent)}` : ''}`, t: String(x.name ?? '') };
+  return { k: `new${x.parent ? ` · in ${name(x.parent)}` : ''}`, t: String(x.name ?? '') };
 };
 
 export const Review = () => {
@@ -82,6 +83,7 @@ export const Review = () => {
     if (tweak && out.length) setPick({ kind: 'row', id: out.at(-1)!.id });
   };
   const no = (p: Proposal) => { haptic(6); resolve(p, 'dismissed'); };
+  const lvl = (p: Proposal): TRow['kind'] | null => p.kind === 'question' ? null : p.kind === 'new' ? (p.payload.level as TRow['kind']) : (live.find(r => r.id === p.target)?.kind ?? null);
   const tone = (p: Proposal) => { const t = Number(p.payload.tone ?? 0); return t < 0 ? EMBER : t > 0 ? SKY : '#9CA0AE'; };
 
   return (
@@ -98,6 +100,7 @@ export const Review = () => {
           return (
             <div key={p.id} style={{ padding: '14px 0', borderBottom: '1px solid rgba(43,50,71,.08)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: INK2 }}>
+                {lvl(p) && <LevelBadge k={lvl(p)!} />}
                 {p.kind !== 'question' && <i style={{ width: 8, height: 8, borderRadius: '50%', background: tone(p), opacity: .85 }} />}<span>{w.k}</span>
               </div>
               <div className="serif" style={{ fontSize: 19, lineHeight: 1.25, color: INK, marginTop: 3 }}>{w.t}</div>

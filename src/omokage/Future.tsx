@@ -490,6 +490,7 @@ export const Future = () => {
       </div>
 
       <div ref={keepScroll(`future:${board}:c`)} className="scroll grow" style={{ position: 'relative', margin: '0 -24px -12px', padding: '14px 24px 104px', WebkitMaskImage: FADE, maskImage: FADE }}>
+        {here === ROOT && !sel && <Upcoming items={mine} onOpen={i => (isCapsule(i) ? setBoard(i.id) : setPageId(i.id))} />}
         <CapsuleGrid list={list} env={{ kids }} sel={sel} onTap={tap} onLong={long} onReorder={reorder} onResize={(id, sz) => { const i = byId.get(id); if (i) setSize(i, sz); }} onDrop={(id, to) => { moveTo([id], to); setToast(`Moved into ${nameOf(to, byId)}`); }} lead={inboxTile} tail={newTile} />
         {list.length === 0 && here !== ROOT && <div className="it mute" style={{ textAlign: 'center', marginTop: 40, fontSize: 15 }}>{here === INBOX ? 'The inbox is clear.' : 'An empty capsule. Add the first artifact below, or drag one in.'}<div style={{ margin: '18px auto 0', width: 120 }}><DrgFit n="future" w={120} h={91} /></div></div>}
         {here === ROOT && trash.length > 0 && <button className="press" onClick={() => setBoard(TRASH)} style={{ display: 'block', margin: '18px auto 0', fontSize: 12.5, color: INK2 }}>Trash · {trash.length}</button>}
@@ -547,3 +548,25 @@ export const WhenChip = ({ v, set }: { v: string; set: (v: string) => void }) =>
     <input type="date" value={v} onChange={e => set(e.target.value)} aria-label="Date" style={{ position: 'absolute', inset: 0, opacity: 0 }} />
   </label>
 );
+
+/** What's coming, soonest first: dated capsules and artifacts as a row of pennants with how far off they are. */
+const Upcoming = ({ items, onOpen }: { items: Item[]; onOpen: (i: Item) => void }) => {
+  const today = todayStr();
+  const list = items.filter(i => typeof i.meta?.when === 'string' && String(i.meta.when) >= today).sort((a, b) => String(a.meta!.when).localeCompare(String(b.meta!.when)));
+  if (!list.length) return null;
+  const until = (d: string) => { const n = Math.round((fromDstr(d).getTime() - fromDstr(today).getTime()) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 60 ? `in ${n} days` : `in ${Math.round(n / 30.4)} months`; };
+  return (
+    <div style={{ margin: '-4px -24px 14px', padding: '0 24px', display: 'flex', gap: 10, overflowX: 'auto', scrollSnapType: 'x mandatory' }} className="scroll">
+      {list.map(i => { const d = String(i.meta!.when), cap = isCapsule(i);
+        return (
+          <button key={i.id} className="press" onClick={() => { haptic(8); onOpen(i); }} style={{ flex: 'none', scrollSnapAlign: 'start', width: 150, minHeight: 92, padding: '12px 14px', borderRadius: 16, textAlign: 'left', background: 'rgba(255,255,255,.78)', boxShadow: '0 0 0 1px rgba(168,50,62,.18), 0 8px 20px rgba(43,50,71,.07)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: CRIMSON, fontSize: 13, fontWeight: 600 }}>
+              <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M2 1 V13" stroke={CRIMSON} strokeWidth="1.4" /><path d="M2.5 1.5 L11 4 L2.5 6.5 Z" fill={CRIMSON} /></svg>
+              {fromDstr(d).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
+            </span>
+            <span className="serif" style={{ fontSize: 16, lineHeight: 1.2, color: INK, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{(i.title || i.body || (cap ? 'Capsule' : 'Plan')).split('\n')[0]}</span>
+            <span style={{ fontSize: 11.5, color: INK2, marginTop: 'auto' }}>{until(d)}{cap ? ' · capsule' : ''}</span>
+          </button>); })}
+    </div>
+  );
+};

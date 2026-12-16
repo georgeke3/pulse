@@ -1,7 +1,8 @@
 // Home: the trail. Arcs are rows of wind-blown ribbons, time runs left to right, now sits near the right edge with the future
 // (dated Future items, destinations) past it. Thickness is weight, colour is tone. Pinch or tap the level word to move between
 // arcs, chapters and threads; rows go to the arcs active in view, heaviest on top, gliding as you scroll.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../store';
 import { useItems } from './items';
 import { haptic } from './haptics';
@@ -15,6 +16,13 @@ const col = (t: number, a: number) => { const k = Math.max(-1, Math.min(1, t)), 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LEVELS = ['arcs', 'chapters', 'threads'];
 const PKEY = 'omk_trail_pulse';
+
+/** Renders its children into the header's right side on Home (the header sits above the page, so this is what can be tapped). */
+export const HdrSlot = ({ children }: { children: ReactNode }) => {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  useEffect(() => { setEl(document.getElementById('omk-hdr')); }, []);
+  return el ? createPortal(children, el) : null;
+};
 
 export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string) => void }) => {
   const { state } = useApp();
@@ -58,18 +66,20 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
     const fitNow = (p = ppd) => M().now - (W * .5 - W * .22) / p;
     cen = fitNow();
     const minP = () => W / Math.max(60, M().now + 40 - M().first), maxP = 46;
-    const clampCen = () => { const half = W * .5 / ppd; cen = Math.max(M().first - half * .6, Math.min(M().now + 60 - half * .4, cen)); };
+    const clampCen = () => { const half = W * .5 / ppd, far = Math.max(M().now + 60, ...M().dests.map(o => o.d + 30)); cen = Math.max(M().first - half * .6, Math.min(far - half * .4, cen)); };
     const mixA = () => ss(1.4, 2.4, ppd), mixT = () => ss(7, 11, ppd);
     const level = () => (ppd < 1.9 ? 0 : ppd < 9 ? 1 : 2);
     let shownLvl = 1;
     const syncLvl = () => { const l = level(); if (l !== shownLvl) { shownLvl = l; setLvl(l); } };
     const animTo = (c1: number, p1: number, ms = 560) => { anim = { t0: performance.now(), ms, p0: ppd, p1, c0: cen, c1 }; };
-    const topPad = 4, botPad = () => (pulseRef.current ? 54 : 30);
+    let topPad = 4; const botPad = () => (pulseRef.current ? 66 : 30);
 
     // rows: only arcs active in view, heaviest on top, gliding
     let LT: number[] = [], LH: number[] = [], LA: number[] = [], rank: string[] = [], init = false;
     const lanes = () => {
       const A = M().arcs, n0 = A.length;
+      const freeN = M().dests.filter(o => (o.arc < 0) && X(o.d) > -10 && X(o.d) < W + 10).length;
+      topPad = 4 + Math.min(3, freeN) * 28;
       if (LT.length !== n0) { LT = A.map(() => 0); LH = A.map(() => 0); LA = A.map(() => 0); init = false; }
       const lo = Xi(0), hi = Xi(W), mA = mixA();
       const score = A.map((a, i) => { let s = 0; for (let k = 0; k <= 30; k++) { const d = lo + (hi - lo) * k / 30; s += Math.max(arcLvl(a, d)[0] * (1 - mA), chLvl(a, d)[0] * mA, arcLvl(a, d)[0] > .3 ? .3 : 0); } const sp = M().spikes.some(o => o.arc === i && o.d > lo && o.d < hi); return s + (sp ? 1 : 0); });
@@ -130,9 +140,9 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
       g.font = '500 11px Inter, system-ui'; g.textBaseline = 'middle'; g.textAlign = 'left';
       { const d0 = new Date(Date.UTC(2020, 0, 1) + Math.floor(Xi(-40)) * 864e5); let y = d0.getUTCFullYear(), mo = d0.getUTCMonth();
         for (let k = 0; k < 400; k++) { const d = dn(`${y}-${String(mo + 1).padStart(2, '0')}-01`), s = X(d); if (s > W + 40) break;
-          if (s > -40 && (ppd * 30 >= 36 || mo % 3 === 0)) { g.strokeStyle = 'rgba(43,50,71,.06)'; g.lineWidth = 1; g.beginPath(); g.moveTo(s, topPad); g.lineTo(s, bot + 6); g.stroke(); g.fillStyle = INK2; g.fillText(mo === 0 ? String(y) : new Date(Date.UTC(y, mo, 1)).toLocaleDateString('en', { month: 'short', timeZone: 'UTC' }), s + 4, bot + (pulseRef.current ? 42 : 18)); }
+          if (s > -40 && (ppd * 30 >= 36 || mo % 3 === 0)) { g.strokeStyle = 'rgba(43,50,71,.06)'; g.lineWidth = 1; g.beginPath(); g.moveTo(s, topPad); g.lineTo(s, bot + 6); g.stroke(); g.fillStyle = INK2; g.fillText(mo === 0 ? String(y) : new Date(Date.UTC(y, mo, 1)).toLocaleDateString('en', { month: 'short', timeZone: 'UTC' }), s + 4, bot + (pulseRef.current ? 54 : 18)); }
           if (++mo > 11) { mo = 0; y++; } } }
-      if (lv === 2) { g.fillStyle = '#8C92A2'; g.textAlign = 'center'; for (let d = Math.ceil(Xi(0) / 7) * 7 + 3; d < Xi(W); d += 7) g.fillText(fmtD(d), X(d), bot + (pulseRef.current ? 42 : 18)); }
+      if (lv === 2) { g.fillStyle = '#8C92A2'; g.textAlign = 'center'; for (let d = Math.ceil(Xi(0) / 7) * 7 + 3; d < Xi(W); d += 7) g.fillText(fmtD(d), X(d), bot + (pulseRef.current ? 54 : 18)); }
       // ribbons
       A.forEach((a, i) => {
         if (LA[i] < .02) return; g.globalAlpha = LA[i];
@@ -153,7 +163,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
         g.font = '500 15px Lora, Georgia, serif'; g.fillStyle = '#2B3247'; g.textAlign = 'left'; g.fillText(nm, 16, y);
         const aw = 16 + g.measureText(nm).width + 12, th = lv === 2 && mT > .5;
         const list = th ? a.ths.map(T => ({ a: T.p[0].d, b: T.row.b ? dn(T.row.b) : m.now, n: T.n })) : mA > .5 ? a.chs : [];
-        g.font = th ? '500 10.5px Inter, system-ui' : 'italic 12.5px Lora, Georgia, serif'; g.fillStyle = th ? '#8F95A4' : '#6B7184'; let edge = aw;
+        g.font = th ? '500 10.5px Inter, system-ui' : 'italic 12.5px Lora, Georgia, serif'; g.fillStyle = th ? '#5F7FA6' : '#9A7650'; let edge = aw;
         list.forEach(cc => { const xa = X(cc.a), xb = X(cc.b), tw = g.measureText(cc.n).width; if (xb < aw || xa > W - 8) return; let x = Math.max(xa, edge); if (x + tw > Math.min(W - 6, xb + 30)) x = Math.min(W - 6, xb + 30) - tw; if (x < edge) return; g.fillText(cc.n, x, y); edge = x + tw + 12; });
         g.globalAlpha = 1;
       });
@@ -166,17 +176,35 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
         g.globalAlpha = RM ? 1 : 1 - cyc / 48; butterfly(s + Math.sin(tsec * .8 + ph) * 6, Y - lift, o.t, ph, 6); g.globalAlpha = 1;
         hits.push({ i: o.arc, kind: 'spike', X: s, Y, id: o.id });
       });
-      // destinations ahead: crimson pennants (on their arc's row, or along the bottom)
-      m.dests.forEach(o => {
-        const s = X(o.d); if (s < -10 || s > W + 10) return; const Y = o.arc >= 0 && (LA[o.arc] ?? 0) > .5 ? cross(o.arc, o.d).c : bot - 6;
-        g.strokeStyle = '#A8323E'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(s, Y + 8); g.lineTo(s, Y - 16); g.stroke(); g.fillStyle = '#A8323E'; g.beginPath(); g.moveTo(s, Y - 16); g.lineTo(s + 12, Y - 11.5); g.lineTo(s, Y - 7); g.fill();
-        if (o.arc >= 0) { const sa = X(m.now); g.setLineDash([3, 4]); g.strokeStyle = col(-1, .45); g.beginPath(); g.moveTo(sa, cross(o.arc, m.now).c); g.lineTo(s, Y); g.stroke(); g.setLineDash([]); }
-        hits.push({ i: o.arc, kind: 'dest', X: s, Y: Y - 10, id: o.id });
-      });
+      // destinations ahead: crimson pennants on their arc's row, or stacked with their names in the future area
+      { let k = 0; const free = m.dests.filter(o => o.arc < 0 || (LA[o.arc] ?? 0) < .5).sort((a, b) => a.d - b.d);
+        m.dests.forEach(o => {
+          const s = X(o.d); if (s < -10 || s > W + 160) return; const own = o.arc >= 0 && (LA[o.arc] ?? 0) > .5;
+          const fi = free.filter(q => q.arc < 0).indexOf(o), Y = own ? cross(o.arc, o.d).c : fi >= 0 && fi < 3 ? 26 + fi * 28 : cross(Math.max(0, o.arc), o.d).c;
+          if (s > W + 10) return;
+          g.strokeStyle = '#A8323E'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(s, Y + 8); g.lineTo(s, Y - 16); g.stroke(); g.fillStyle = '#A8323E'; g.beginPath(); g.moveTo(s, Y - 16); g.lineTo(s + 12, Y - 11.5); g.lineTo(s, Y - 7); g.fill();
+          if (own) { const sa = X(m.now); g.setLineDash([3, 4]); g.strokeStyle = col(-1, .45); g.beginPath(); g.moveTo(sa, cross(o.arc, m.now).c); g.lineTo(s, Y); g.stroke(); g.setLineDash([]); }
+          else { g.font = 'italic 12px Lora, Georgia, serif'; g.fillStyle = '#8E2A35'; g.textAlign = 'left'; const t = `${o.n} · ${fmtD(o.d)}`, tw = g.measureText(t).width; g.fillText(t, s + 16 + tw > W - 6 ? s - 8 - tw : s + 16, Y - 6); }
+          hits.push({ i: o.arc, kind: 'dest', X: s, Y: Y - 10, id: o.id }); k++;
+        }); }
       // now
       { const s = X(m.now); g.strokeStyle = 'rgba(200,161,90,.8)'; g.setLineDash([2, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(s, topPad); g.lineTo(s, bot + 8); g.stroke(); g.setLineDash([]); }
       // pulse: a faint gold line of the evening answers
-      if (pulseRef.current) { g.beginPath(); let on = false; for (let s = 0; s <= W; s += 3) { const d = Math.round(Xi(s)), v = pulse.get(d); if (v == null) { on = false; continue; } const y = bot + 26 - (v - 1) / 3 * 18; on ? g.lineTo(s, y) : g.moveTo(s, y); on = true; } g.strokeStyle = 'rgba(200,161,90,.75)'; g.lineWidth = 1.4; g.stroke(); }
+      if (pulseRef.current) {
+        // a filled band: taller is a better evening, the dashed line is the middle of the scale
+        const top = bot + 10, base = bot + 38, yv = (v: number) => base - Math.max(0, Math.min(1, (v - 1) / 3)) * (base - top);
+        g.fillStyle = 'rgba(200,161,90,.06)'; g.fillRect(0, top, W, base - top);
+        g.setLineDash([2, 4]); g.strokeStyle = 'rgba(176,138,58,.35)'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, yv(2.5)); g.lineTo(W, yv(2.5)); g.stroke(); g.setLineDash([]);
+        const runs: [number, number][][] = []; let cur: [number, number][] = [];
+        for (let s = 0; s <= W; s += 3) { const v = pulse.get(Math.round(Xi(s))); if (v == null) { if (cur.length) runs.push(cur); cur = []; continue; } cur.push([s, yv(v)]); }
+        if (cur.length) runs.push(cur);
+        for (const r of runs) {
+          g.beginPath(); g.moveTo(r[0][0], base); r.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(r.at(-1)![0], base); g.closePath(); g.fillStyle = 'rgba(200,161,90,.22)'; g.fill();
+          g.beginPath(); r.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.strokeStyle = 'rgba(176,138,58,.85)'; g.lineWidth = 1.3; g.stroke();
+        }
+        g.font = 'italic 10.5px Lora, Georgia, serif'; g.fillStyle = 'rgba(176,138,58,.9)'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        g.fillText('high', 4, top + 9); g.fillText('low', 4, base - 2);
+      }
     };
     const frame = (t: number) => {
       const dt = Math.min(.05, (t - last) / 1000); last = t; tsec += dt;
@@ -222,7 +250,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
       const m = M();
       for (const h of hits) if ((h.kind === 'spike' || h.kind === 'dest') && Math.hypot(h.X! - x, h.Y! - y) < 18) {
         haptic(8);
-        if (h.kind === 'spike') return setPick({ kind: 'row', id: h.id! });
+        if (h.kind === 'spike') { const o = m.spikes.find(q => q.id === h.id); return setPick({ kind: 'row', id: h.id!, day: o ? ds(o.d) : undefined }); }
         const o = m.dests.find(q => q.id === h.id); if (!o) return;
         return setPick(o.item ? { kind: 'item', id: o.item } : { kind: 'row', id: o.id });
       }
@@ -245,14 +273,14 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
   }, []);
 
   const togglePulse = () => { haptic(6); setPulseOn(v => { try { localStorage.setItem(PKEY, v ? '0' : '1'); } catch { /* private */ } return !v; }); };
-  const btn: React.CSSProperties = { fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: INK2, padding: '6px 0', minHeight: 32 };
+  const btn: React.CSSProperties = { fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: INK2, padding: '8px 0', minHeight: 36 };
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-      <div style={{ position: 'absolute', right: 22, top: -34, zIndex: 4, display: 'flex', gap: 14, alignItems: 'baseline' }}>
+      <HdrSlot>
         <button className="press" style={btn} onClick={() => api.current?.cycle()}>{LEVELS[lvl]}</button>
         <button className="press" style={{ ...btn, color: '#B08A3A', opacity: pulseOn ? 1 : .4 }} onClick={togglePulse} aria-pressed={pulseOn}>pulse</button>
         <button className="press" style={btn} onClick={() => { haptic(6); onDays(); }}>days</button>
-      </div>
+      </HdrSlot>
       <canvas ref={cv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none', display: 'block' }} />
       {pick && <TrailSheet pick={pick} model={model} onClose={() => setPick(null)} onPick={setPick} onFly={(a, b) => { setPick(null); api.current?.fly(a, b); }} onDay={d => { setPick(null); onDay(d); }} />}
     </div>

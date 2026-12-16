@@ -10,7 +10,7 @@ import { Present } from './Present';
 import { StimuliProvider } from './stimuli';
 import { PulseFlow } from './Pulse';
 import { DayCheck } from './DayCheck';
-import { Trail } from './Trail';
+import { HdrSlot, Trail } from './Trail';
 import { Now } from './Now';
 import { useAutoRead } from './Review';
 import { ThreadsProvider } from './threads';
@@ -120,7 +120,7 @@ const Inner = () => {
         {mode === 'home'
           ? <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span className="t">Omokage</span><button className="press" onClick={() => { haptic(6); setSettings(true); }} aria-label="Settings" style={{ fontSize: 13, color: INK2, letterSpacing: '.3em', padding: '8px 6px 8px 0' }}>面影</button></span>
           : <span className="t">{mode[0].toUpperCase() + mode.slice(1)}</span>}
-        <span className="s">{sub[mode]}</span>
+        {mode === 'home' ? <span id="omk-hdr" className="s" style={{ display: 'flex', gap: 14, alignItems: 'baseline', paddingBottom: 0 }} /> : <span className="s">{sub[mode]}</span>}
       </header>
       <main className="body" key={mode + tick}>
         {mode === 'home' && <HomeTab go={go} onPulse={d => setPulse({ day: d })} onBalance={() => setBalance(true)} />}
@@ -153,7 +153,7 @@ const HomeTab = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<stri
   const [, setFull] = useNavState<string | null>('home.full', null);
   if (view === 'trail') return <div className="screen" style={{ padding: 0 }}><Trail onDays={() => setView('days')} onDay={d => { setView('days'); setFull(d); }} /></div>;
   return <>
-    <button className="press" onClick={() => { haptic(6); setView('trail'); }} style={{ position: 'absolute', right: 22, top: -34, zIndex: 4, fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: INK2, padding: '6px 0' }}>trail</button>
+    <HdrSlot><button className="press" onClick={() => { haptic(6); setView('trail'); }} style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: INK2, padding: '8px 0', minHeight: 36 }}>trail</button></HdrSlot>
     <Home go={go} onPulse={onPulse} onBalance={onBalance} />
   </>;
 };

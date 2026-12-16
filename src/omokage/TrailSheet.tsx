@@ -1,6 +1,8 @@
 // The half sheet that opens from the trail: read what a stretch was (your own lines), and reshape it by hand —
 // rename, re-date, set weight and tone, add a chapter, remove. Removing archives (voided_at); nothing is hard-deleted.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useApp } from '../store';
+import { isStim } from './special';
 import { useItems } from './items';
 import { haptic } from './haptics';
 import { newId, useThreads, type TRow } from './threads';
@@ -10,11 +12,32 @@ import { EMBER, INK, INK2, SKY, todayStr } from './skins';
 export type Pick = { kind: 'row' | 'item'; id: string; day?: string };
 const TONES: [number, string][] = [[-1, 'draining'], [0, 'mixed'], [1, 'fueling']];
 const tcol = (t: number) => (t < -.3 ? EMBER : t > .3 ? SKY : '#9CA0AE');
-const label: Record<TRow['kind'], string> = { arc: 'arc', chapter: 'chapter', thread: 'thread', spike: 'moment', dest: 'ahead' };
+/** Each level has its own mark, colour and title style, the same ones the trail uses for its labels. */
+export const LEVEL: Record<TRow['kind'], { n: string; c: string; bg: string; title: React.CSSProperties }> = {
+  arc: { n: 'Arc', c: '#2B3247', bg: 'rgba(43,50,71,.08)', title: { fontFamily: 'var(--serif)', fontWeight: 500, fontSize: 27 } },
+  chapter: { n: 'Chapter', c: '#9A7650', bg: 'rgba(176,138,100,.14)', title: { fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 25 } },
+  thread: { n: 'Thread', c: '#5F7FA6', bg: 'rgba(111,143,181,.14)', title: { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: 500, fontSize: 20 } },
+  spike: { n: 'Moment', c: '#B0603F', bg: 'rgba(208,122,85,.13)', title: { fontFamily: 'var(--serif)', fontSize: 24 } },
+  dest: { n: 'Ahead', c: '#A8323E', bg: 'rgba(168,50,62,.10)', title: { fontFamily: 'var(--serif)', fontSize: 25 } },
+};
+export const LevelMark = ({ k, s = 18 }: { k: TRow['kind']; s?: number }) => {
+  const c = LEVEL[k].c;
+  return <svg width={s} height={s} viewBox="0 0 20 20" aria-hidden="true" style={{ flex: 'none' }}>
+    {k === 'arc' && <path d="M1 12 C6 4, 14 4, 19 9 L19 12 C14 8, 6 8, 1 16 Z" fill={c} opacity=".85" />}
+    {k === 'chapter' && <><path d="M4 11 C8 7, 12 7, 16 9" stroke={c} strokeWidth="4" strokeLinecap="round" fill="none" opacity=".8" /><path d="M3 5 V15 M17 5 V15" stroke={c} strokeWidth="1.3" /></>}
+    {k === 'thread' && <path d="M1 12 C5 7, 8 15, 12 10 S17 7, 19 9" stroke={c} strokeWidth="1.6" fill="none" />}
+    {k === 'spike' && <><ellipse cx="7" cy="8" rx="5" ry="3.6" fill={c} transform="rotate(-25 7 8)" /><ellipse cx="13" cy="8" rx="5" ry="3.6" fill={c} transform="rotate(25 13 8)" /><ellipse cx="8" cy="13.5" rx="3" ry="2.2" fill={c} opacity=".6" /><ellipse cx="12" cy="13.5" rx="3" ry="2.2" fill={c} opacity=".6" /></>}
+    {k === 'dest' && <><path d="M5 2 V19" stroke={c} strokeWidth="1.5" /><path d="M5 3 L17 6.5 L5 10 Z" fill={c} /></>}
+  </svg>;
+};
+export const LevelBadge = ({ k }: { k: TRow['kind'] }) => (
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 26, padding: '0 10px 0 7px', borderRadius: 99, background: LEVEL[k].bg, color: LEVEL[k].c, fontSize: 12, fontWeight: 600, letterSpacing: '.02em' }}><LevelMark k={k} s={16} />{LEVEL[k].n}</span>
+);
 
 export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pick: Pick; model: Model; onClose: () => void; onPick: (p: Pick) => void; onFly: (a: number, b: number) => void; onDay: (d: string) => void }) => {
   const { live, put, patch } = useThreads();
   const { items, update } = useItems();
+  const { state } = useApp();
   const [sure, setSure] = useState(false);
   useEffect(() => { setSure(false); }, [pick.id]);
   useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 3000); return () => clearTimeout(t); }, [sure]);
@@ -52,12 +75,24 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
     put({ id, kind: 'chapter', parent: r.id, name: 'New chapter', a: todayStr(), b: null, w: 1, tone: 0, readings: [], quotes: [], rem: false, ord: 0 });
     onPick({ kind: 'row', id });
   };
+  const ctx = useMemo(() => {
+    if (r.kind === 'spike') return r.a ? [{ d: r.a, bits: dayBits(r.a, state.days, items) }] : [];
+    if (r.kind !== 'chapter' && r.kind !== 'thread' || !r.a) return [];
+    const end = r.b ?? todayStr(), ds0: string[] = [];
+    for (const d of Object.keys(state.days)) if (d >= r.a && d <= end) ds0.push(d);
+    for (const i of items) if (i.kind === 'dump' && i.day >= r.a && i.day <= end) ds0.push(i.day);
+    return [...new Set(ds0)].sort().reverse().map(d => ({ d, bits: dayBits(d, state.days, items) })).filter(x => x.bits.length).slice(0, 6);
+  }, [r, state.days, items]);
   const span = r.a ? (r.kind === 'spike' || r.kind === 'dest' ? fmtD(dn(r.a), true) : `${fmtD(dn(r.a))} – ${r.b ? fmtD(dn(r.b), true) : 'now'}`) : '';
 
   return wrap(<>
-    <div style={{ fontSize: 12.5, color: INK2, display: 'flex', gap: 8 }}>{arc && arc.id !== r.id ? <button className="press" onClick={() => onPick({ kind: 'row', id: arc.id })} style={{ color: INK2, textDecoration: 'underline', textDecorationColor: 'rgba(100,107,126,.3)' }}>{arc.name}</button> : null}<span>{label[r.kind]}{r.rem ? ' · remembered later' : ''}</span></div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <LevelBadge k={r.kind} />
+      {arc && arc.id !== r.id && <button className="press" onClick={() => onPick({ kind: 'row', id: arc.id })} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: INK2, minHeight: 30 }}>in <LevelMark k="arc" s={14} />{arc.name}</button>}
+      {r.rem && <span style={{ fontSize: 12, color: INK2 }}>remembered later</span>}
+    </div>
     <input key={r.id} defaultValue={r.name} onBlur={e => { const v = e.target.value.trim(); if (v && v !== r.name) patch(r.id, { name: v }); }} aria-label="Name"
-      className="serif" style={{ ...inp, width: '100%', fontSize: 26, lineHeight: 1.15, margin: '2px 0 4px', padding: 0, border: 0 }} />
+      style={{ ...inp, ...LEVEL[r.kind].title, width: '100%', lineHeight: 1.15, height: 'auto', margin: '8px 0 4px', padding: 0, border: 0, color: INK }} />
     {span && <div style={{ fontSize: 13, color: INK2 }}>{span}</div>}
 
     {r.kind !== 'arc' && r.kind !== 'dest' && (
@@ -82,18 +117,33 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
       <blockquote key={k} className="it" style={{ margin: '14px 0 0', fontSize: 17, lineHeight: 1.45, color: INK }}>“{q.t}”<span style={{ display: 'block', fontStyle: 'normal', fontSize: 12, color: INK2, marginTop: 3 }}>{fmtD(dn(q.d), true)}</span></blockquote>
     ))}
 
+    {ctx.length > 0 && (
+      <div style={{ marginTop: 18 }}>
+        <div className="caps" style={{ marginBottom: 4 }}>{r.kind === 'spike' ? 'what you wrote that day' : 'from this stretch'}</div>
+        {ctx.map(({ d, bits }) => (
+          <button key={d} className="press" onClick={() => onDay(d)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 0', borderTop: '1px solid rgba(43,50,71,.07)' }}>
+            <span style={{ fontSize: 12, color: INK2 }}>{fmtD(dn(d), true)} ›</span>
+            {bits.slice(0, r.kind === 'spike' ? 6 : 2).map((b, k) => (
+              <span key={k} style={{ display: 'block', marginTop: 4 }}>
+                <span style={{ fontSize: 11.5, color: INK2 }}>{b.k}</span>
+                <span className="it" style={{ display: '-webkit-box', WebkitLineClamp: r.kind === 'spike' ? 6 : 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 15, lineHeight: 1.4, color: INK }}>{b.t}</span>
+              </span>))}
+          </button>))}
+      </div>
+    )}
+
     {r.kind === 'arc' && (
       <div style={{ marginTop: 10 }}>
         {kids.map(c => (
           <button key={c.id} className="press" onClick={() => { const a = dn(c.a!), b = c.b ? dn(c.b) : model.now; onFly(a, b); }} style={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: 12, padding: '11px 0', borderTop: '1px solid rgba(43,50,71,.08)', textAlign: 'left' }}>
-            <span className="it" style={{ fontSize: 16 }}>{c.name}</span><span style={{ fontSize: 12, color: INK2, whiteSpace: 'nowrap' }}>{fmtD(dn(c.a!))} – {c.b ? fmtD(dn(c.b)) : 'now'}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><LevelMark k="chapter" /><span className="it" style={{ fontSize: 16 }}>{c.name}</span></span><span style={{ fontSize: 12, color: INK2, whiteSpace: 'nowrap' }}>{fmtD(dn(c.a!))} – {c.b ? fmtD(dn(c.b)) : 'now'}</span>
           </button>))}
-        <button className="press" onClick={addChapter} style={{ display: 'block', padding: '12px 0', borderTop: '1px solid rgba(43,50,71,.08)', width: '100%', textAlign: 'left', fontSize: 14, color: INK2 }}>+ chapter starting today</button>
+        <button className="press" onClick={addChapter} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 0', borderTop: '1px solid rgba(43,50,71,.08)', width: '100%', textAlign: 'left', fontSize: 14, color: LEVEL.chapter.c }}><LevelMark k="chapter" />+ chapter starting today</button>
       </div>
     )}
     {threads.length > 0 && (
       <div style={{ marginTop: 12 }}>{threads.map(t => (
-        <button key={t.id} className="press" onClick={() => onPick({ kind: 'row', id: t.id })} style={{ display: 'block', padding: '9px 0', fontSize: 14, color: INK }}>{t.name}</button>))}</div>
+        <button key={t.id} className="press" onClick={() => onPick({ kind: 'row', id: t.id })} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 0', fontSize: 14, fontWeight: 500, color: INK }}><LevelMark k="thread" />{t.name}{t.b ? <span style={{ fontWeight: 400, fontSize: 12, color: INK2 }}>· ended</span> : null}</button>))}</div>
     )}
 
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}>
@@ -101,6 +151,16 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
       <button className="press" onClick={remove} style={{ fontSize: 14, minHeight: 40, color: sure ? '#B5483A' : INK2 }}>{sure ? 'Tap again to remove' : 'Remove'}</button>
     </div>
   </>);
+};
+
+/** What was written on a day: the day note, dumps about it, Past answers, and the circles logged with notes. */
+const dayBits = (d: string, days: ReturnType<typeof useApp>['state']['days'], items: ReturnType<typeof useItems>['items']) => {
+  const v = days[d], out: { k: string; t: string }[] = [];
+  if (v?.note?.trim()) out.push({ k: 'the day, told', t: v.note.trim() });
+  for (const i of items) if (i.kind === 'dump' && i.body.trim() && (i.day === d || (i.meta?.to && i.day <= d && d <= String(i.meta.to)))) out.push({ k: 'dump', t: i.body.trim() });
+  for (const i of items) if (i.kind === 'past' && i.day === d && i.body.trim()) out.push({ k: String(i.title ?? 'answer'), t: i.body.trim() });
+  for (const e of v?.events ?? []) if (isStim(e.type) && e.notes?.trim()) out.push({ k: e.category, t: e.notes.trim() });
+  return out;
 };
 
 const inp: React.CSSProperties = { background: 'transparent', border: 0, borderBottom: '1px solid rgba(43,50,71,.14)', borderRadius: 0, fontSize: 15, color: INK, height: 36, outline: 0, fontFamily: 'inherit' };
