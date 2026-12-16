@@ -12,6 +12,7 @@ import { imgsOf, useItems, type Item } from './items';
 import { linkOf, noteOf, urlOf, type LinkMeta } from './link';
 import { isCapsule, ordered, parentOf } from './capsules';
 import { INK, INK2 } from './skins';
+import { planGist, planOf } from './Plan';
 
 export type Size = 's' | 'sq' | 't' | 'w' | 'l' | 'h';
 /** [columns, rows] on the 4-column grid. */
@@ -24,7 +25,7 @@ export interface Art { item: Item; kind: Kind; url: string | null; text: string;
 const hostOf = (u: string | null) => { if (!u) return ''; try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 const PRODUCT_HOSTS = /(^|\.)(amazon|walmart|etsy|ebay|bestbuy|ikea|target|costco|uniqlo|muji|aliexpress|lego|brickeconomy|shopify|wayfair|homedepot|canadiantire|sephora|apple)\./i;
 
-export type Kind = 'capsule' | 'tweet' | 'tweet-media' | 'article' | 'page' | 'wiki' | 'product' | 'web-image' | 'link-pending' | 'photo' | 'photos' | 'photo-note' | 'question' | 'short' | 'long';
+export type Kind = 'capsule' | 'plan' | 'tweet' | 'tweet-media' | 'article' | 'page' | 'wiki' | 'product' | 'web-image' | 'link-pending' | 'photo' | 'photos' | 'photo-note' | 'question' | 'short' | 'long';
 
 export const classify = (item: Item): Art => {
   const url = urlOf(item.body), link = linkOf(item), imgs = imgsOf(item);
@@ -32,6 +33,7 @@ export const classify = (item: Item): Art => {
   const a = { item, url, text, link, imgs, host } as Omit<Art, 'kind'>;
   const k = ((): Kind => {
     if (isCapsule(item)) return 'capsule';
+    if (item.meta?.plan) return 'plan';
     if (link?.kind === 'tweet') return link.photos?.length ? 'tweet-media' : 'tweet';
     if (link?.kind === 'image') return 'web-image';
     if (link) {
@@ -284,6 +286,14 @@ const pendingV: V = (a, size) => {
   </Pad>;
 };
 
+const planV: V = (a, size) => {
+  const p = planOf(a.item), n = p.done.length;
+  return <Pad p={size === 'h' ? 22 : 12} style={{ gap: 4, background: PAPER, justifyContent: 'center', overflow: 'hidden' }}>
+    <Title size={size === 's' ? 14 : size === 'h' ? 28 : 17} lines={2}>{a.item.title || 'Back to work'}</Title>
+    <span style={{ fontSize: 11, color: INK2, ...clamp(2) }}>{planGist(p)}{n > 0 && size !== 's' ? ` · ${n} ticked` : ''}</span>
+  </Pad>;
+};
+
 /* ---------- capsules ---------- */
 /** One small preview square of something inside a capsule. */
 const Peek = ({ i }: { i: Item }) => {
@@ -325,6 +335,7 @@ export interface Env { kids: (id: string) => Item[] }
 const visualKid = (k: Item) => !!(imgsOf(k).length || linkOf(k)?.image || linkOf(k)?.photos?.length);
 export const KINDS: Record<Kind, { label: string; auto: (a: Art, env?: Env) => Size; view: V }> = {
   capsule: { label: 'capsule', auto: (a, env) => (env && env.kids(a.item.id).some(visualKid) ? 'sq' : 's'), view: (a, s) => <CapsuleTile a={a} size={s} /> },
+  plan: { label: 'plan', auto: () => 'w', view: planV },
   tweet: { label: 'tweet', auto: a => { const n = (a.link?.text || '').length; return n < 90 ? 'w' : n < 220 ? 'sq' : 't'; }, view: tweetV },
   'tweet-media': { label: 'tweet with media', auto: a => { const p = a.link?.photos?.[0]; return p?.w && p?.h && p.w / p.h > 1.2 ? 'l' : 't'; }, view: tweetV },
   article: { label: 'article', auto: () => 'sq', view: articleV },

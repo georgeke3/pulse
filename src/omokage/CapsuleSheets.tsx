@@ -5,6 +5,7 @@ import { imgsOf, type Item } from './items';
 import { LinkCard } from './link';
 import { copyClip, copyWebImage } from './images';
 import { Prose } from './Prose';
+import { PlanBody } from './Plan';
 import { Sheet } from './Sheet';
 import { CRIMSON, INK, INK2, ago } from './skins';
 import { KINDS, Pic, SIZES, SIZE_NAME, SIZE_ORDER, TileBody, classify, sizeOf, tintVars, useArtTint, type Env, type Size } from './tiles';
@@ -155,6 +156,7 @@ export const ArtifactPage = ({ item, onClose, onOpenPhoto, onOpenWeb, onOptions,
       </div>
       <div key={`body-${item.id}`} className="scroll" {...touch} style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 18px 16px', userSelect: 'text', WebkitUserSelect: 'text', touchAction: 'pan-y pinch-zoom', transform: dx ? `translateX(${dx}px)` : undefined, transition: dx ? 'none' : 'transform .25s', animation: 'enter .3s both' }}>
         {/* a picture link is just the picture (zoomable), not a card; skip it when the photo was also saved here */}
+        {a.kind === 'plan' && <PlanBody item={item} />}
         {webPic && !a.imgs.length && <WebPic src={webPic} onOpen={() => onOpenWeb([webPic], 0)} />}
         {a.link && !webPic && <div className="pinned" style={{ padding: 14 }}><LinkCard link={a.link} note={a.text} open /></div>}
         {tweetPics.length > 0 && <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>{tweetPics.map((p, k) => <WebPic key={k} src={p.url} onOpen={() => onOpenWeb(tweetPics.map(x => x.url), k)} />)}</div>}
@@ -164,7 +166,7 @@ export const ArtifactPage = ({ item, onClose, onOpenPhoto, onOpenWeb, onOptions,
             <div className="caps" style={{ textAlign: 'center', fontSize: 9.5, opacity: .6 }}>Tap a photo to zoom</div>
           </div>
         )}
-        {(!a.link || webPic) && a.text && <div style={{ marginTop: a.imgs.length || webPic ? 14 : 0, display: 'flex', flexDirection: 'column' }}><Prose text={a.text} /></div>}
+        {a.kind !== 'plan' && (!a.link || webPic) && a.text && <div style={{ marginTop: a.imgs.length || webPic ? 14 : 0, display: 'flex', flexDirection: 'column' }}><Prose text={a.text} /></div>}
         {!a.link && !a.text && !a.imgs.length && <div className="it" style={{ color: INK2, fontSize: 14, textAlign: 'center', padding: 24 }}>Empty artifact.</div>}
       </div>
       {toast && <div role="status" className="it" style={{ position: 'relative', textAlign: 'center', fontSize: 13, color: INK2, padding: '2px 0 4px' }}>{toast}</div>}
