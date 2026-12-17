@@ -234,6 +234,20 @@
     return ok ? h('a', { class: 'li', href: s.url, target: '_blank', rel: 'noopener' }, h('div', { class: 'bh' }, inner[0], st), inner[1])
       : h('div', { class: 'li' }, h('div', { class: 'bh' }, inner[0], st), inner[1]);
   }));
+  /* Open questions answered in the page (saved to this item's state, never into feedback). q: [{key, q, why?, options?}] */
+  C.questions = (id, list) => h('div', { class: 'stack', style: { gap: '18px' } }, list.map((q) => {
+    const ta = h('textarea', { class: 'qans', rows: '2', placeholder: 'Your answer', 'aria-label': q.q });
+    ta.value = K.getState(id, 'q_' + q.key, '');
+    ta.addEventListener('change', () => K.setState(id, 'q_' + q.key, ta.value));
+    return h('div', { class: 'stack', style: { gap: '8px' } }, h('p', { class: 'p', style: { fontWeight: '600', margin: 0 } }, q.q), q.why ? h('div', { class: 'hint' }, q.why) : null,
+      q.options ? C.options(id, 'q_' + q.key + '_opt', q.options, { multi: false }) : null, ta);
+  }));
+  /* A short read: one-sentence gist, then numbered takeaways. points: [{text, src}] */
+  C.takeaways = (gist, points) => h('div', { class: 'stack', style: { gap: '12px' } },
+    h('p', { class: 'lead', style: { margin: 0 } }, gist),
+    h('div', {}, points.map((x, i) => h('div', { class: 'li', style: { flexDirection: 'row', gap: '12px', alignItems: 'baseline' } },
+      h('span', { class: 'cut', style: { fontFamily: 'var(--serif)', fontWeight: '600', minWidth: '22px' } }, String(i + 1)),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } }, h('b', {}, x.text), x.src ? h('span', {}, x.src) : null)))));
   C.pending = (text) => h('div', { class: 'pend' }, h('div', { class: 'sh' }), h('span', {}, text));
   C.slots = (labels, aspect) => h('div', { class: 'gal' }, labels.map((l, i) => h('div', { class: 'slot', 'data-picture-slot': '', style: { aspectRatio: aspect ? aspect[i % aspect.length] : '3 / 4' } }, l)));
   C.options = (id, key, opts, { multi = true } = {}) => {

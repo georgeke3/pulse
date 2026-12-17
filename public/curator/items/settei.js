@@ -1,7 +1,7 @@
 /* Inspiration · Settei. Flavour: an animation model sheet. Night palette, registration marks, numbered cels, a tint dial. */
 Kit.register({
   meta: {
-    id: 'settei', title: 'Settei', category: 'inspiration', version: 1, status: 'proposed',
+    id: 'settei', title: 'Settei', category: 'inspiration', version: 2, status: 'proposed',
     horizon: { kind: 'someday', value: 'Someday' }, by: 'curator',
     origin: 'Future › Settei (visual board, 19 saved images, no notes)',
     theme: { '--bg': '#1B1F2E', '--card': '#252B3F', '--ink': '#F1EBDD', '--mute': '#C3B89F', '--line': '#3A4260', '--accent': '#E0A67E', '--soft': '#2F3752', '--on': '#1B1F2E',
@@ -37,17 +37,25 @@ Kit.register({
     root.append(
       h('div', { class: 'glyph', 'aria-hidden': 'true' }, '設定'),
       h('div', { class: 'stack', style: { gap: '10px', paddingTop: '8px', position: 'relative' } },
-        h('div', { class: 'eyebrow' }, 'Inspiration · 19 saved images'),
+        h('div', { class: 'eyebrow' }, 'Inspiration · 19 saved images, unread'),
         h('h1', { class: 't', style: { fontSize: '56px', fontWeight: 800 } }, m.title),
         K.c.chips(['Visuals', 'No dates'])),
 
-      K.c.section('Cels', [
-        K.c.slots(['CEL 01', 'CEL 02', 'CEL 03', 'CEL 04', 'CEL 05', 'CEL 06'], ['3 / 4', '4 / 3', '4 / 3', '3 / 4', '1 / 1', '3 / 4']),
-        h('div', { class: 'hint' }, '13 more in the board. Images appear here when the next run copies them in.')], { by: 'curator', v: 1 }),
+      K.c.section('What I can and cannot see', [
+        h('p', { class: 'p' }, 'I cannot open your 19 images, so I will not guess at what is in them or pull a palette from them. Everything on this page comes from text: your notes, your other saves and the web.'),
+        K.c.pending('Images stay unread until you choose a way below'),
+        K.c.options(id, 'unblock', ['Let the curator read the board', 'I will describe it by voice', 'Keep it as a feeling'], { multi: false }),
+        h('div', { class: 'hint' }, 'The first needs a small read-only step I would build and you would approve. It would also unlock image reading for every other item.'),
+      ], { by: 'curator', v: 2 }),
 
-      K.c.section('Colour key', [
-        K.c.pending('Waiting for the image read'),
-        h('div', { class: 'sw' }, ['A', 'B', 'C', 'D', 'E'].map((k) => h('button', { type: 'button', disabled: true, style: { opacity: .6 } }, h('i', { style: { background: 'var(--soft)' } }), 'Key ' + k)))], { by: 'curator', v: 1 }),
+      K.c.section('Why a settei', [
+        K.c.takeaways('A settei is the model sheet a production keeps so a character looks the same in every scene.', [
+          { text: 'It records views, expressions, colours and details in one page, so anyone can draw the character right.', src: 'Adobe, snippet' },
+          { text: 'A drawing that matches is on model; one that drifts is off model. The sheet matters more as a project grows.', src: 'Adobe and Wikipedia, snippets' },
+          { text: 'Not only characters: settei also cover props, backgrounds and concept art.', src: 'JoJo Wiki, snippet' },
+          { text: 'My read: your board is a mood reference, and your Wings stars are the nearest thing you have to a settei. A one-page Wings sheet (shapes, colours, type, states) would make that look repeatable. Say if you want it as a plan.', src: 'curator · suggestion' },
+        ]),
+      ], { by: 'curator · web search', v: 2 }),
 
       K.c.section('Tint', [h('div', { class: 'dial' }, Object.keys(TINTS).map((k) =>
         h('button', { type: 'button', 'aria-pressed': String(k === tint), onClick: () => K.setState(id, 'tint', k) }, h('i', { style: { background: TINTS[k]['--accent'] } }), k)))], { by: 'curator', v: 1 }),
@@ -60,11 +68,17 @@ Kit.register({
       ].map(([c, t, w]) => h('div', { class: 'li', style: { flexDirection: 'row', gap: '12px', alignItems: 'baseline' } }, h('span', { class: 'cut' }, c), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } }, h('b', {}, t), h('span', {}, w)))))],
         { by: 'curator · your saves', v: 1 }),
 
-      K.c.section('What are these for?', [K.c.options(id, 'for', ['Wings look', 'Poster', 'New project', 'Just the feeling'])], { by: 'curator', v: 1 }),
+      K.c.section('Open questions', [K.c.questions(id, [
+        { key: 'for', q: 'What are these for?', options: ['Wings look', 'Poster', 'New project', 'Just the feeling'] },
+        { key: 'which', q: 'Which two or three of the 19 matter most, and why?', why: 'Even a line each gives me something real to build on.' },
+      ])], { by: 'curator', v: 2 }),
 
       K.c.section('Sources', [K.c.sources([
         { title: '10 posters on Japanese architecture, picture book style', site: 'x.com · @avikshithrao', url: 'https://x.com/avikshithrao/status/2131419797909131762', state: 'read', note: 'text and 4 photos saved in the app' },
-        { title: 'Your 19 saved images', site: 'Future › Settei', state: 'blocked', note: 'not read yet' },
+        { title: 'What is a character design sheet?', site: 'adobe.com', url: 'https://www.adobe.com/uk/products/firefly/discover/character-design-sheet.html', state: 'snippet' },
+        { title: 'Model sheet', site: 'wikipedia.org', url: 'https://en.wikipedia.org/wiki/Model_sheet', state: 'snippet' },
+        { title: 'Decoding anime production: settei, storyboards, layouts', site: 'atriumdotart.substack.com', url: 'https://atriumdotart.substack.com/p/decoding-anime-production', state: 'snippet' },
+        { title: 'Your 19 saved images', site: 'Future › Settei', state: 'blocked', note: 'not readable by the curator yet' },
       ])], { by: 'curator', v: 1 }),
     );
   },

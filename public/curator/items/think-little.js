@@ -1,7 +1,7 @@
 /* Idea · Think Little. Flavour: an annotated essay on parchment. Concentric rings for scales of care, a source-conflict timeline. */
 Kit.register({
   meta: {
-    id: 'think-little', title: 'Think Little', category: 'idea', version: 1, status: 'proposed',
+    id: 'think-little', title: 'Think Little', category: 'idea', version: 2, status: 'proposed',
     horizon: { kind: 'someday', value: 'Someday' }, by: 'curator',
     origin: 'Future › Inbox, link saved Nov 28 (berrycenter.org)',
     theme: { '--bg': '#EEE6D2', '--card': '#F8F2E3', '--ink': '#2C2B24', '--mute': '#5C5849', '--line': '#D8CDB0', '--accent': '#3F5A3A', '--soft': '#DDD2B3', '--on': '#F8F2E3',
@@ -37,7 +37,14 @@ Kit.register({
         h('h1', { class: 't', style: { fontStyle: 'italic' } }, m.title),
         h('div', { class: 'tag' }, 'Wendell Berry')),
 
-      K.c.section(null, [h('p', { class: 'gist' }, 'The big crises of our time look separate but come from one way of thinking. Berry says to start small: change your own habits and look after the place you actually live.')], { by: 'curator · from 3 sources', v: 1 }),
+      K.c.section('Tl;dr', [K.c.takeaways('Stop waiting for the big plan. Start one small discipline at home, on your own, and treat the public crisis as a private one too.', [
+        { text: 'Think Big has been the national habit. Berry offers Think Little as the better motto.', src: 'The Point, quoting the essay (snippet)' },
+        { text: 'While governments study and fund, little gets done. The person who starts alone is already solving the problem.', src: 'The Point, quoting the essay (snippet)' },
+        { text: 'The public and private crises are one. Environment, war and oppression connect to how each person lives.', src: 'Grist (snippet)' },
+        { text: 'Organise at the scale of community and act as you organise, instead of only making laws.', src: 'Maya Sheth reading notes (snippet)' },
+        { text: 'The counter-view: Scialabba says this is a private, apolitical answer and that we must think big for anything to change.', src: 'The Point (snippet). Shown beside Berry, not merged.' },
+        { text: 'My read for you: your two notes (healthy digital use, bringing Mila along) are already the essay applied at Home and Mila. The open part is Town.', src: 'curator · suggestion' },
+      ])], { by: 'curator · from 5 sources', v: 2 }),
 
       K.c.section('Scales of care', [
         svg,
@@ -46,7 +53,10 @@ Kit.register({
         cur.note ? h('div', { class: 'li', style: { borderTop: '1px solid var(--line)' } }, h('b', {}, 'Your note'), h('span', {}, cur.note)) : h('div', { class: 'hint' }, 'No note of yours at this scale yet.'),
       ], { by: 'curator · your notes', v: 1 }),
 
-      K.c.section('Why did you save it?', [K.c.options(id, 'why', ['Mila', 'Digital habits', 'Ethics', 'Just a good essay'])], { by: 'curator', v: 1 }),
+      K.c.section('Open questions', [K.c.questions(id, [
+        { key: 'why', q: 'Why did you save it?', options: ['Mila', 'Digital habits', 'Ethics', 'Just a good essay'] },
+        { key: 'town', q: 'What would thinking little look like at the Town scale for you?', why: 'It is the one ring with nothing in it yet.' },
+      ])], { by: 'curator', v: 2 }),
 
       K.c.section('Timeline', [K.c.timeline([
         { when: '1934', text: 'Berry is born in Henry County, Kentucky.', src: 'Wikipedia' },
@@ -61,6 +71,9 @@ Kit.register({
         { title: 'Think Little, read by Nick Offerman', site: 'thekidshouldseethis.com', url: 'https://thekidshouldseethis.com/post/think-little-by-wendell-berry-read-by-nick-offerman', state: 'snippet' },
         { title: 'How to think little, with Mary Berry', site: 'everand.com', note: 'podcast', url: 'https://www.everand.com/podcast/594533910/S2E30-How-to-think-little-w-Mary-Berry-Executive-Director-of-The-Berry-Center', state: 'snippet' },
         { title: 'Think Little and A Native Hill', site: 'penguinrandomhouse.com', url: 'https://www.penguinrandomhouse.com/books/675442/think-little-by-wendell-berry/', state: 'snippet' },
+        { title: 'Wendell Berry on Think Little, notes', site: 'mayasheth.github.io', url: 'https://mayasheth.github.io/2022/02/12/the-world-ending-fire', state: 'snippet' },
+        { title: 'Wendell Berry: life on Earth', site: 'grist.org', url: 'https://grist.org/culture/wendell-berry-life-on-earth-legacy-essay/', state: 'snippet' },
+        { title: 'Review of Berry collected essays (Scialabba)', site: 'thepointmag.com', url: 'https://thepointmag.com/?p=178751', state: 'snippet' },
         { title: 'Your saved link: Think Little', site: 'berrycenter.org', url: 'https://berrycenter.org/2017/03/26/think-little-wendell-berry/', state: 'blocked', note: 'full text not read yet' },
       ])], { by: 'research · web search', v: 1 }),
     );

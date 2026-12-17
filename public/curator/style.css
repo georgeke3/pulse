@@ -89,3 +89,5 @@ pre.code{background:#1E2230;color:#F1EBDD;border-radius:14px;padding:12px;font:1
 html.host .wrap{padding-left:24px;padding-right:24px}
 html.host .top{padding:calc(env(safe-area-inset-top) + 24px) 0 6px;min-height:calc(env(safe-area-inset-top) + 68px);align-items:flex-end}
 html.host h1.t{font:400 34px/1 var(--serif)!important;letter-spacing:-.015em}
+.qans{width:100%;border-radius:14px;border:1.5px solid var(--line);background:transparent;padding:10px 12px;font:400 16px/1.45 var(--sans);color:var(--ink);resize:vertical;min-height:64px}
+.cut{min-width:28px}
