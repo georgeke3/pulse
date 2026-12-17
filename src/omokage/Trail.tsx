@@ -52,7 +52,8 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
   const [pulseOn, setPulseOn] = useState(() => { try { return localStorage.getItem(PKEY) !== '0'; } catch { return true; } });
   const pulseRef = useRef(pulseOn); pulseRef.current = pulseOn;
   const [pick, setPick] = useState<Pick | null>(null);
-  const api = useRef<{ cycle: () => void; fly: (a: number, b: number) => void } | null>(null);
+  const api = useRef<{ cycle: () => void; fly: (a: number, b: number) => void; today: () => void } | null>(null);
+  const [away, setAway] = useState(false);
 
   useEffect(() => {
     const c = cv.current!, g = c.getContext('2d')!;
@@ -72,6 +73,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
     let shownLvl = 1;
     const syncLvl = () => { const l = level(); if (l !== shownLvl) { shownLvl = l; setLvl(l); } };
     const animTo = (c1: number, p1: number, ms = 560) => { anim = { t0: performance.now(), ms, p0: ppd, p1, c0: cen, c1 }; };
+    let pm: Map<number, number> | null = null, pa: [number, number][] = [];
     let topPad = 4; const botPad = () => (pulseRef.current ? 66 : 30);
 
     // rows: only arcs active in view, heaviest on top, gliding
@@ -79,7 +81,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
     const lanes = () => {
       const A = M().arcs, n0 = A.length;
       const freeN = M().dests.filter(o => (o.arc < 0) && X(o.d) > -10 && X(o.d) < W + 10).length;
-      topPad = 4 + Math.min(3, freeN) * 28;
+      topPad = freeN ? 38 : 4;
       if (LT.length !== n0) { LT = A.map(() => 0); LH = A.map(() => 0); LA = A.map(() => 0); init = false; }
       const lo = Xi(0), hi = Xi(W), mA = mixA();
       const score = A.map((a, i) => { let s = 0; for (let k = 0; k <= 30; k++) { const d = lo + (hi - lo) * k / 30; s += Math.max(arcLvl(a, d)[0] * (1 - mA), chLvl(a, d)[0] * mA, arcLvl(a, d)[0] > .3 ? .3 : 0); } const sp = M().spikes.some(o => o.arc === i && o.d > lo && o.d < hi); return s + (sp ? 1 : 0); });
@@ -116,10 +118,15 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
       });
       return pts;
     };
-    const butterfly = (x: number, y: number, t: number, ph: number, sz: number) => {
-      const fl = RM ? .7 : .35 + .65 * Math.abs(Math.sin(tsec * 6 + ph)); g.save(); g.translate(x, y); g.rotate(-.35);
-      g.fillStyle = col(t, .85); g.beginPath(); g.ellipse(-sz * .55 * fl, -sz * .25, sz * .6 * fl, sz * .42, -.5, 0, 7); g.ellipse(sz * .55 * fl, -sz * .25, sz * .6 * fl, sz * .42, .5, 0, 7); g.fill();
-      g.fillStyle = col(t, .6); g.beginPath(); g.ellipse(-sz * .38 * fl, sz * .3, sz * .36 * fl, sz * .26, .4, 0, 7); g.ellipse(sz * .38 * fl, sz * .3, sz * .36 * fl, sz * .26, -.4, 0, 7); g.fill(); g.restore();
+    // a wisp: a bright head with a curling tail that fades, drifting up from a big moment
+    const wisp = (x: number, y: number, t: number, ph: number, sz: number) => {
+      const N = 9;
+      for (let k = N; k >= 0; k--) {
+        const f = k / N, sw = RM ? 0 : 1, px = x + Math.sin(tsec * 1.7 + ph + f * 3.2) * sz * 1.1 * f * sw - f * sz * 1.8, py = y + f * sz * 3.2 + Math.cos(tsec * 1.3 + ph + f * 2.4) * sz * .5 * f * sw;
+        g.beginPath(); g.arc(px, py, Math.max(.5, sz * .55 * (1 - f * .85)), 0, 7); g.fillStyle = col(t, .8 * (1 - f)); g.fill();
+      }
+      const gr = g.createRadialGradient(x, y, 0, x, y, sz * 2.2); gr.addColorStop(0, col(t, .5)); gr.addColorStop(1, col(t, 0)); g.fillStyle = gr; g.beginPath(); g.arc(x, y, sz * 2.2, 0, 7); g.fill();
+      g.beginPath(); g.arc(x, y, sz * .6, 0, 7); g.fillStyle = col(t, .95); g.fill();
     };
 
     const draw = () => {
@@ -167,25 +174,28 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
         list.forEach(cc => { const xa = X(cc.a), xb = X(cc.b), tw = g.measureText(cc.n).width; if (xb < aw || xa > W - 8) return; let x = Math.max(xa, edge); if (x + tw > Math.min(W - 6, xb + 30)) x = Math.min(W - 6, xb + 30) - tw; if (x < edge) return; g.fillText(cc.n, x, y); edge = x + tw + 12; });
         g.globalAlpha = 1;
       });
-      // spikes: butterflies for big moments, small rings for small ones
+      // spikes: wisps for big moments, small rings for small ones
       m.spikes.forEach((o, k) => {
         const s = X(o.d); if (s < -20 || s > W + 20 || (LA[o.arc] ?? 0) < .5) return; const Y = cross(o.arc, o.d).c;
         if (o.w < 2) { g.beginPath(); g.arc(s, Y, 3.2, 0, 7); g.strokeStyle = col(o.t, .9); g.lineWidth = 1.4; g.stroke(); hits.push({ i: o.arc, kind: 'spike', X: s, Y, id: o.id }); return; }
         g.beginPath(); g.arc(s, Y, 4, 0, 7); g.fillStyle = col(o.t, .9); g.fill(); g.beginPath(); g.arc(s, Y, 9, 0, 7); g.strokeStyle = col(o.t, .35); g.lineWidth = 1; g.stroke();
         const ph = k * 1.7, cyc = (tsec * 6 + k * 9) % 40, lift = RM ? 14 : 14 + cyc;
-        g.globalAlpha = RM ? 1 : 1 - cyc / 48; butterfly(s + Math.sin(tsec * .8 + ph) * 6, Y - lift, o.t, ph, 6); g.globalAlpha = 1;
+        g.globalAlpha = RM ? 1 : 1 - cyc / 48; wisp(s + Math.sin(tsec * .8 + ph) * 6, Y - lift, o.t, ph, 3.4); g.globalAlpha = 1;
         hits.push({ i: o.arc, kind: 'spike', X: s, Y, id: o.id });
       });
-      // destinations ahead: crimson pennants on their arc's row, or stacked with their names in the future area
-      { let k = 0; const free = m.dests.filter(o => o.arc < 0 || (LA[o.arc] ?? 0) < .5).sort((a, b) => a.d - b.d);
-        m.dests.forEach(o => {
-          const s = X(o.d); if (s < -10 || s > W + 160) return; const own = o.arc >= 0 && (LA[o.arc] ?? 0) > .5;
-          const fi = free.filter(q => q.arc < 0).indexOf(o), Y = own ? cross(o.arc, o.d).c : fi >= 0 && fi < 3 ? 26 + fi * 28 : cross(Math.max(0, o.arc), o.d).c;
-          if (s > W + 10) return;
+      // destinations ahead: crimson pennants on their arc's row, or on one slim band at the top (the band never grows with the count)
+      { let edge = 4;
+        [...m.dests].sort((x, y) => x.d - y.d).forEach(o => {
+          const s = X(o.d); if (s < -10 || s > W + 10) return; const own = o.arc >= 0 && (LA[o.arc] ?? 0) > .5;
+          const Y = own ? cross(o.arc, o.d).c : 26;
           g.strokeStyle = '#A8323E'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(s, Y + 8); g.lineTo(s, Y - 16); g.stroke(); g.fillStyle = '#A8323E'; g.beginPath(); g.moveTo(s, Y - 16); g.lineTo(s + 12, Y - 11.5); g.lineTo(s, Y - 7); g.fill();
           if (own) { const sa = X(m.now); g.setLineDash([3, 4]); g.strokeStyle = col(-1, .45); g.beginPath(); g.moveTo(sa, cross(o.arc, m.now).c); g.lineTo(s, Y); g.stroke(); g.setLineDash([]); }
-          else { g.font = 'italic 12px Lora, Georgia, serif'; g.fillStyle = '#8E2A35'; g.textAlign = 'left'; const t = `${o.n} · ${fmtD(o.d)}`, tw = g.measureText(t).width; g.fillText(t, s + 16 + tw > W - 6 ? s - 8 - tw : s + 16, Y - 6); }
-          hits.push({ i: o.arc, kind: 'dest', X: s, Y: Y - 10, id: o.id }); k++;
+          else {
+            g.font = 'italic 12px Lora, Georgia, serif'; g.fillStyle = '#8E2A35'; g.textAlign = 'left';
+            for (const t of [`${o.n} · ${fmtD(o.d)}`, fmtD(o.d)]) { const tw = g.measureText(t).width, x0 = s - 8 - tw; if (x0 >= edge) { g.fillText(t, x0, Y - 6); break; } }
+            edge = Math.max(edge, s + 16);
+          }
+          hits.push({ i: o.arc, kind: 'dest', X: s, Y: Y - 10, id: o.id });
         }); }
       // now
       { const s = X(m.now); g.strokeStyle = 'rgba(200,161,90,.8)'; g.setLineDash([2, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(s, topPad); g.lineTo(s, bot + 8); g.stroke(); g.setLineDash([]); }
@@ -195,22 +205,29 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
         const top = bot + 10, base = bot + 38, yv = (v: number) => base - Math.max(0, Math.min(1, (v - 1) / 3)) * (base - top);
         g.fillStyle = 'rgba(200,161,90,.06)'; g.fillRect(0, top, W, base - top);
         g.setLineDash([2, 4]); g.strokeStyle = 'rgba(176,138,58,.35)'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, yv(2.5)); g.lineTo(W, yv(2.5)); g.stroke(); g.setLineDash([]);
-        const runs: [number, number][][] = []; let cur: [number, number][] = [];
-        for (let s = 0; s <= W; s += 3) { const v = pulse.get(Math.round(Xi(s))); if (v == null) { if (cur.length) runs.push(cur); cur = []; continue; } cur.push([s, yv(v)]); }
+        // one vertex per logged day at its exact x, so the line holds still while you scroll (sampling per pixel made it shimmer)
+        if (pm !== pulse) { pm = pulse; pa = [...pulse.entries()].sort((x, y) => x[0] - y[0]); }
+        const lo = Xi(-20) - 1, hi = Xi(W + 20) + 1, runs: [number, number][][] = []; let cur: [number, number][] = [], prev = -9;
+        for (const [d, v] of pa) { if (d < lo) { prev = d; continue; } if (d > hi) break; if (d - prev > 3 && cur.length) { runs.push(cur); cur = []; } cur.push([X(d), yv(v)]); prev = d; }
         if (cur.length) runs.push(cur);
+        const trace = (r: [number, number][]) => { g.moveTo(r[0][0], r[0][1]); for (let k = 1; k < r.length - 1; k++) g.quadraticCurveTo(r[k][0], r[k][1], (r[k][0] + r[k + 1][0]) / 2, (r[k][1] + r[k + 1][1]) / 2); if (r.length > 1) g.lineTo(r.at(-1)![0], r.at(-1)![1]); };
         for (const r of runs) {
-          g.beginPath(); g.moveTo(r[0][0], base); r.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(r.at(-1)![0], base); g.closePath(); g.fillStyle = 'rgba(200,161,90,.22)'; g.fill();
-          g.beginPath(); r.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.strokeStyle = 'rgba(176,138,58,.85)'; g.lineWidth = 1.3; g.stroke();
+          if (r.length === 1) { g.beginPath(); g.arc(r[0][0], r[0][1], 2.4, 0, 7); g.fillStyle = 'rgba(176,138,58,.85)'; g.fill(); continue; }
+          g.beginPath(); trace(r); g.lineTo(r.at(-1)![0], base); g.lineTo(r[0][0], base); g.closePath(); g.fillStyle = 'rgba(200,161,90,.22)'; g.fill();
+          g.beginPath(); trace(r); g.strokeStyle = 'rgba(176,138,58,.85)'; g.lineWidth = 1.3; g.lineJoin = 'round'; g.stroke();
+          if (ppd > 7) r.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 2, 0, 7); g.fillStyle = 'rgba(176,138,58,.9)'; g.fill(); });
         }
         g.font = 'italic 10.5px Lora, Georgia, serif'; g.fillStyle = 'rgba(176,138,58,.9)'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
         g.fillText('high', 4, top + 9); g.fillText('low', 4, base - 2);
       }
     };
+    let awayNow = false;
     const frame = (t: number) => {
       const dt = Math.min(.05, (t - last) / 1000); last = t; tsec += dt;
       if (anim) { const k = Math.min(1, (t - anim.t0) / anim.ms), e = 1 - Math.pow(1 - k, 3); ppd = anim.p0 + (anim.p1 - anim.p0) * e; cen = anim.c0 + (anim.c1 - anim.c0) * e; if (k >= 1) anim = null; syncLvl(); }
       else if (Math.abs(vel) > .02 && !drag) { cen -= vel * dt * 60 / ppd; vel *= Math.pow(.92, dt * 60); clampCen(); }
-      if (W > 0) draw(); raf = requestAnimationFrame(frame);
+      if (W > 0) { draw(); const nx = X(M().now), aw = nx < W * .55 || nx > W * .97; if (aw !== awayNow) { awayNow = aw; setAway(aw); } }
+      raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
 
@@ -267,6 +284,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
     c.addEventListener('pointerdown', onDown); c.addEventListener('pointermove', onMove); c.addEventListener('pointerup', onUp); c.addEventListener('pointercancel', onUp); c.addEventListener('wheel', onWheel, { passive: false });
     api.current = {
       cycle: () => { const l = (level() + 1) % 3, m = M(); if (l === 0) { const p1 = Math.max(minP(), W / (m.now + 30 - Math.max(m.first, m.now - 400))); animTo(m.now + 30 - W * .5 / p1, p1, 650); } else { const p1 = l === 1 ? 4.6 : 16; animTo(m.now - (W * .5 - W * (l === 2 ? .25 : .22)) / p1, p1, 650); } haptic(6); },
+      today: () => { animTo(fitNow(), ppd, 600); haptic(6); },
       fly: (a, b) => { const p1 = Math.max(2.2, Math.min(maxP, W * .7 / (b - a + 6))); animTo((a + b) / 2, p1, 700); },
     };
     return () => { cancelAnimationFrame(raf); ro.disconnect(); c.removeEventListener('pointerdown', onDown); c.removeEventListener('pointermove', onMove); c.removeEventListener('pointerup', onUp); c.removeEventListener('pointercancel', onUp); c.removeEventListener('wheel', onWheel); };
@@ -282,6 +300,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
         <button className="press" style={btn} onClick={() => { haptic(6); onDays(); }}>days</button>
       </HdrSlot>
       <canvas ref={cv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none', display: 'block' }} />
+      {away && <button className="press" onClick={() => api.current?.today()} style={{ position: 'absolute', right: 14, bottom: pulseOn ? 82 : 44, height: 36, padding: '0 16px', borderRadius: 18, fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 14, color: '#2B3247', background: 'rgba(255,255,255,.94)', boxShadow: '0 0 0 1px rgba(200,161,90,.5), 0 6px 16px rgba(43,50,71,.12)', zIndex: 2 }}>today</button>}
       {pick && <TrailSheet pick={pick} model={model} onClose={() => setPick(null)} onPick={setPick} onFly={(a, b) => { setPick(null); api.current?.fly(a, b); }} onDay={d => { setPick(null); onDay(d); }} />}
     </div>
   );

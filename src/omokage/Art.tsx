@@ -102,3 +102,11 @@ const TAB_ART: Record<Mode, string> = { home: tabHome, past: tabPast, present: t
 export const Glyph = ({ mode, on }: { mode: Mode; on: boolean }) => (
   <img src={TAB_ART[mode]} alt="" aria-hidden="true" draggable={false} className={`tabart ${on ? 'on' : ''}`} />
 );
+
+/** A small wisp: a bright head and a curling, fading tail. For bursts. */
+export const Mote = ({ x, y, s = 1, c = '#9AABC0', o = 1 }: { x: number; y: number; s?: number; c?: string; o?: number }) => (
+  <g opacity={o}>
+    {Array.from({ length: 7 }, (_, k) => <circle key={k} cx={x - k * 1.7 * s + Math.sin(k * .9) * 2 * s} cy={y + k * 3.4 * s} r={Math.max(.6, (3.4 - k * .45) * s)} fill={c} opacity={(1 - k / 7) * .7} />)}
+    <circle cx={x} cy={y} r={7 * s} fill={c} opacity=".16" /><circle cx={x} cy={y} r={3.6 * s} fill={c} />
+  </g>
+);

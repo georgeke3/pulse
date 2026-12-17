@@ -37,6 +37,7 @@ export const useTodos = (go: Go, onPulse: () => void) => {
   const optional: Todo[] = [
     { label: told ? 'The day, told' : 'Tell the day', done: told, act: () => go('present') },
     ...(inbox ? [{ label: `Sort ${inbox} inbox idea${inbox > 1 ? 's' : ''}`, done: false, act: () => go('future') }] : []),
+    ...(!isPulseDay(today) ? [{ label: answered >= nq ? 'Pulse, done' : 'Add a pulse', done: answered >= nq, act: () => onPulse() }] : []),
     ...(!ansToday && qWeek >= 2 ? [{ label: 'Tonight’s question', done: false, act: () => go('past') }] : []),
   ];
 

@@ -2,7 +2,7 @@
 // and what you dumped lately. The old circles are one tap away for anyone who still wants to log that way.
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../store';
-import { Fly } from './Art';
+import { Mote } from './Art';
 import { generateText } from '../claude';
 import { isPulseDay } from './daily';
 import { haptic } from './haptics';
@@ -57,7 +57,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
   const [edit, setEdit] = useNavState<string | 'new' | null>('present.dump', null);
   const [about, setAbout] = useState<About>({ from: todayStr() });
   const [picked, setPicked] = useState(false);
-  const [burst, setBurst] = useState(0);
+  const [burst, setBurst] = useState({ k: 0, n: 0 });
   const today = todayStr(), td = state.days[today], nq = state.config.daily_questions.length, answered = Object.keys(td?.answers ?? {}).length;
   const pulseDue = isPulseDay(today) && answered < nq;
   const recent = useMemo(() => items.filter(i => i.kind === 'dump').sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30), [items]);
@@ -71,7 +71,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
     setEdit(null);
     if (!body && !imgs.length) return;
     const id = add({ kind: 'dump', body, day: about.from, meta });
-    haptic(18); setBurst(b => b + 1);
+    haptic(18); setBurst(b => ({ k: b.k + 1, n: Math.max(3, Math.min(16, 3 + Math.floor(body.split(/\s+/).filter(Boolean).length / 12))) }));  // more words, more wisps
     // left on "now" but written about another time ("last night", "this week", "on monday"): work out when it is about
     if (!picked && WHEN.test(body)) void guessAbout(body).then(g => { if (g && (g.from !== about.from || g.to)) update(id, { day: g.from, meta: { ...meta, to: g.to, aboutGuess: true } }); });
   };
@@ -101,9 +101,9 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
         <button className="press" aria-label="Dump" onClick={() => { haptic(10); setEdit('new'); }}
           style={{ position: 'relative', width: 112, height: 112, borderRadius: '50%', background: 'radial-gradient(circle at 40% 35%, #fff 0%, #F4F1EA 60%, #EAE4D6 100%)', boxShadow: '0 0 0 1px rgba(43,50,71,.10), 0 14px 34px rgba(43,50,71,.14), inset 0 -6px 14px rgba(200,161,90,.16)', display: 'grid', placeItems: 'center' }}>
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}><Sym n="wisp" on s={30} /><span className="it" style={{ fontSize: 17, color: INK }}>Dump</span></span>
-          {burst > 0 && <svg key={burst} viewBox="0 0 200 200" style={{ position: 'absolute', left: -44, top: -80, width: 200, height: 200, pointerEvents: 'none', overflow: 'visible' }} aria-hidden="true">
-            {[[70, 120, .6, SKY, 0], [120, 110, .5, GOLD, .15], [96, 130, .4, INK, .3], [140, 135, .35, SKY, .45]].map(([x, y, s, c, d], k) => (
-              <g key={k} style={{ animation: `dumpfly 1.6s ${d}s cubic-bezier(.2,.7,.3,1) both`, transformOrigin: `${x}px ${y}px` }}><Fly x={x as number} y={y as number} s={s as number} c={c as string} o={.9} /></g>))}
+          {burst.k > 0 && <svg key={burst.k} viewBox="0 0 200 200" style={{ position: 'absolute', left: -44, top: -80, width: 200, height: 200, pointerEvents: 'none', overflow: 'visible' }} aria-hidden="true">
+            {Array.from({ length: burst.n }, (_, i) => { const x = 56 + (i * 47) % 96, y = 112 + (i * 29) % 40, sc = .34 + ((i * 13) % 5) * .08, c = [SKY, GOLD, INK][i % 3];
+              return <g key={i} style={{ animation: `dumpfly 1.6s ${(i * .07).toFixed(2)}s cubic-bezier(.2,.7,.3,1) both`, transformOrigin: `${x}px ${y}px` }}><Mote x={x} y={y} s={sc} c={c} o={.9} /></g>; })}
           </svg>}
         </button>
         <button className="press" onClick={() => { haptic(6); onPulse(); }} style={{ position: 'absolute', right: 0, bottom: 10, fontSize: 13, color: '#B08A3A', padding: '8px 0', fontFamily: 'var(--serif)', fontStyle: 'italic' }}>pulse</button>

@@ -11,6 +11,7 @@ import { StimuliProvider } from './stimuli';
 import { PulseFlow } from './Pulse';
 import { DayCheck } from './DayCheck';
 import { HdrSlot, Trail } from './Trail';
+import { TodoTray } from './TodoTray';
 import { Now } from './Now';
 import { useAutoRead } from './Review';
 import { ThreadsProvider } from './threads';
@@ -150,10 +151,10 @@ const Inner = () => {
 /** Home is the trail; "days" flips to the calendar and day pages (and back). */
 const HomeTab = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<string, unknown>) => void; onPulse: (day?: string) => void; onBalance: () => void }) => {
   const [view, setView] = useNavState<'trail' | 'days'>('home.view', 'trail');
-  const [, setFull] = useNavState<string | null>('home.full', null);
-  if (view === 'trail') return <div className="screen" style={{ padding: 0 }}><Trail onDays={() => setView('days')} onDay={d => { setView('days'); setFull(d); }} /></div>;
+  // a day opened from the trail is one history step, so ‹ lands back on the trail, not on the calendar
+  if (view === 'trail') return <div className="screen" style={{ padding: 0 }}><Trail onDays={() => setView('days', 'replace')} onDay={d => nav.go('home', { 'home.view': 'days', 'home.full': d })} /><TodoTray go={go} onPulse={onPulse} /></div>;
   return <>
-    <HdrSlot><button className="press" onClick={() => { haptic(6); setView('trail'); }} style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: INK2, padding: '8px 0', minHeight: 36 }}>trail</button></HdrSlot>
+    <HdrSlot><button className="press" onClick={() => { haptic(6); setView('trail', 'replace'); }} style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: INK2, padding: '8px 0', minHeight: 36 }}>trail</button></HdrSlot>
     <Home go={go} onPulse={onPulse} onBalance={onBalance} />
   </>;
 };
