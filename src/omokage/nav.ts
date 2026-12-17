@@ -16,7 +16,11 @@ const start = (): Mode => { const h = new Date().getHours(); return h >= 20 || h
 let H: Entry[] = [{ view: { mode: start() }, via: 'tab' }];
 let I = 0;
 const subs = new Set<() => void>();
-const emit = () => subs.forEach(f => f());
+const emit = () => {
+  subs.forEach(f => f());
+  // tell the usage logger which screen this is (see public/usage.js); repeats are ignored there
+  try { const v = cur().view; (window as unknown as { usageScreen?: (n: string) => void }).usageScreen?.(`${String(v.mode)}/${describe(v)}`); } catch { /* never break navigation */ }
+};
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 const cur = () => H[I];
 export const view = () => cur().view;

@@ -105,6 +105,8 @@
     addEventListener('pagehide', function () { segment('hide'); lastHidden = now(); send(true); });
     setInterval(function () { if (document.visibilityState === 'visible' && shownAt) { segment('beat'); send(false); } }, 180000);
 
+    // For apps whose screens are not in the address: usageScreen('home') logs a screen change (repeats are ignored).
+    window.usageScreen = function (n) { try { n = String(n).slice(0, 60); if (n !== lastNav) { lastNav = n; add('nav', { p: n }); } } catch (e) {} };
     window.usage = function (name, props) { try { var p = {}; for (var k in (props || {})) p[k] = props[k]; p.n = String(name).slice(0, 40); add('custom', p); } catch (e) {} };
 
     // ---- start: log the open at once, but send only after the page has loaded and gone quiet
