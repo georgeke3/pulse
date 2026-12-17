@@ -40,13 +40,15 @@ export const useReader = () => {
   return { run, busy, msg };
 };
 
-/** About once a day, in the background, when something new was written. */
+/** The daily read now runs as a scheduled job on the server, so this stays off; "read now" in Review still works. */
+const AUTO = false;
 export const useAutoRead = () => {
   const { state } = useApp();
   const { items } = useItems();
   const { run } = useReader();
   useEffect(() => {
     const t = setTimeout(() => {
+      if (!AUTO) return;
       if (Date.now() - Date.parse(lastReadAt()) < 20 * 36e5) return;
       if (!unread(state.days, items).out.length) return;
       void run(true);
