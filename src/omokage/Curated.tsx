@@ -1,0 +1,72 @@
+// Future › Curated: the queue of decorated pages the curator makes (public/curator). The page runs in a frame and talks to the app by messages:
+// the app owns the database (omokage_curator, one row per path) and the microphone, so feedback and ticks are saved like everything else.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { cloud, useCloudSession } from '../cloudClient';
+import { deliver, startDictation, stopDictation } from './dictation';
+
+type Rows = Record<string, unknown>;
+interface Entry { id: string; title: string; category: string; version: number }
+
+const load = async (): Promise<Rows> => {
+  if (!cloud) return {};
+  const rows = (await cloud.request('GET', 'omokage_curator', { query: { select: 'path,data', limit: '5000' } })) as { path: string; data: unknown }[] | null;
+  return Object.fromEntries((rows ?? []).map(r => [r.path, r.data]));
+};
+
+/** How many curated pages are waiting for a look (new or updated). */
+export const useCuratedCount = () => {
+  const s = useCloudSession();
+  const [n, setN] = useState(0), [has, setHas] = useState(false);
+  useEffect(() => {
+    let dead = false;
+    (async () => {
+      try {
+        const list = (await (await fetch('/curator/manifest.json', { cache: 'no-store' })).json()) as Entry[];
+        const rows = await load();
+        if (dead) return;
+        setHas(list.length > 0);
+        setN(list.filter(e => { const st = (rows[`dossiers/${e.id}`] as { status?: string } | undefined)?.status; return !st || st === 'proposed' || st === 'revised'; }).length);
+      } catch { /* offline: no bar */ }
+    })();
+    return () => { dead = true; };
+  }, [s?.user.id]);
+  return { n, has };
+};
+
+export const Curated = ({ onClose }: { onClose: () => void }) => {
+  const s = useCloudSession();
+  const uid = s?.user.id;
+  const frame = useRef<HTMLIFrameElement>(null);
+  const rows = useRef<Rows>({});
+  const last = useRef('');
+
+  const post = useCallback((m: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ kit: 1, ...m }, location.origin), []);
+  const push = useCallback(async () => {
+    try { const r = await load(); const j = JSON.stringify(r); if (j !== last.current) { last.current = j; rows.current = r; post({ rows: r }); } } catch { /* retry on the next tick */ }
+  }, [post]);
+
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      const m = e.data as { kit?: number; op?: string; path?: string; data?: unknown } | null;
+      if (!m || m.kit !== 1 || e.source !== frame.current?.contentWindow) return;
+      if (m.op === 'list') void push();
+      else if (m.op === 'close') onClose();
+      else if (m.op === 'set' && cloud && uid && m.path) {
+        rows.current = { ...rows.current, [m.path]: m.data }; last.current = JSON.stringify(rows.current);
+        cloud.request('POST', 'omokage_curator', { query: { on_conflict: 'user_id,path' }, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ user_id: uid, path: m.path, data: m.data }] }).catch(console.error);
+      } else if (m.op === 'dictStart') {
+        void (async () => {
+          const r = await startDictation('curated');
+          if (!r) { post({ dict: { type: 'state', state: 'idle' } }); return; }
+          post({ dict: { type: 'state', state: 'listening' } });
+          r.done.then(async t => { if (t && await deliver(r.id)) post({ dict: { type: 'final', text: t } }); }, () => undefined).finally(() => post({ dict: { type: 'state', state: 'idle' } }));
+        })();
+      } else if (m.op === 'dictStop') stopDictation();
+    };
+    window.addEventListener('message', onMsg);
+    const t = setInterval(() => { if (!document.hidden) void push(); }, 8000);
+    return () => { window.removeEventListener('message', onMsg); clearInterval(t); stopDictation(); };
+  }, [uid, push, onClose]);
+
+  return <iframe ref={frame} title="Curated" src="/curator/index.html?host=1" allow="microphone" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 60, background: '#F4EFE6' }} />;
+};

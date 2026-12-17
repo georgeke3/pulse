@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Future queue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&family=Newsreader:ital,wght@0,400;0,600;1,400&family=Public+Sans:wght@400;500;600&family=Shippori+Mincho:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<script src="direction.js"></script>
+<script src="kit.js"></script>
+<script>
+/* Items are listed in manifest.json and load in that order. To add an item: write items/<id>.js and add it to the manifest. */
+fetch('manifest.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (list) {
+  return list.reduce(function (p, it) {
+    return p.then(function () { return new Promise(function (ok) { var s = document.createElement('script'); s.src = 'items/' + it.id + '.js?v=' + it.version; s.onload = ok; s.onerror = ok; document.body.append(s); }); });
+  }, Promise.resolve());
+}).then(function () { Kit.boot(); });
+</script>
+</body>
+</html>

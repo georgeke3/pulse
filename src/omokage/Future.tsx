@@ -15,6 +15,7 @@ import { INBOX, ROOT, TRASH as TRASH_ID, descendants, isCapsule, nameOf, ordered
 import { SIZES, TileBody, classify, gistOf, sizeOf, type Env, type Size } from './tiles';
 import { ArtifactPage, ArtifactSheet, FileRow, MoveSheet, copyArtifacts } from './CapsuleSheets';
 import { haptic } from './haptics';
+import { Curated, useCuratedCount } from './Curated';
 
 export const TRASH = TRASH_ID;
 const KEEP_DAYS = 30;
@@ -294,6 +295,8 @@ export const Future = () => {
   const [pageId, setPageId] = useNavState<string | null>('future.page', null);
   const [sheetId, setSheetId] = useNavState<string | null>('future.sheet', null);
   const [moving, setMoving] = useNavState<string[] | null>('future.move', null);
+  const [curated, setCurated] = useNavState('future.curated', false);
+  const cur = useCuratedCount();
   const [pre, setPre] = useState<ImgRef[]>([]);
   const [sel, setSel] = useState<Set<string> | null>(null);
   const [naming, setNaming] = useState<null | 'new' | 'from-sel' | 'rename'>(null);
@@ -380,6 +383,8 @@ export const Future = () => {
     {editing && <PinEdit item={editing} onClose={() => setEditing(null)} onSave={(body, imgs) => { const { images: _i, ...meta } = (editing.meta ?? {}) as Record<string, unknown>; update(editing.id, { body, meta: imgs.length ? { ...meta, images: imgs } : meta }); setEditing(null); }} />}
   </>;
   const photoItems = mine.filter(i => imgsOf(i).length);
+
+  if (curated) return <Curated onClose={() => setCurated(false)} />;
 
   if (allPhotos) {
     const shots = shotsOf(photoItems);
@@ -490,6 +495,12 @@ export const Future = () => {
       </div>
 
       <div ref={keepScroll(`future:${board}:c`)} className="scroll grow" style={{ position: 'relative', margin: '0 -24px -12px', padding: '14px 24px 104px', WebkitMaskImage: FADE, maskImage: FADE }}>
+        {here === ROOT && !sel && cur.has && (
+          <button className="press" onClick={() => setCurated(true)} aria-label={`Curated, ${cur.n} waiting`} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', height: 48, marginBottom: 12, padding: '0 16px', borderRadius: 14, background: cur.n ? 'rgba(255,251,241,.9)' : 'rgba(255,255,255,.55)', boxShadow: cur.n ? '0 0 0 1px rgba(176,138,100,.45)' : '0 0 0 1px rgba(43,50,71,.10)' }}>
+            <span className="it" style={{ fontSize: 15, flex: 1, textAlign: 'left' }}>Curated</span>
+            <span className="caps">{cur.n ? `${cur.n} waiting` : 'all seen'}</span>
+          </button>
+        )}
         {here === ROOT && !sel && <Upcoming items={mine} onOpen={i => (isCapsule(i) ? setBoard(i.id) : setPageId(i.id))} />}
         <CapsuleGrid list={list} env={{ kids }} sel={sel} onTap={tap} onLong={long} onReorder={reorder} onResize={(id, sz) => { const i = byId.get(id); if (i) setSize(i, sz); }} onDrop={(id, to) => { moveTo([id], to); setToast(`Moved into ${nameOf(to, byId)}`); }} lead={inboxTile} tail={newTile} />
         {list.length === 0 && here !== ROOT && <div className="it mute" style={{ textAlign: 'center', marginTop: 40, fontSize: 15 }}>{here === INBOX ? 'The inbox is clear.' : 'An empty capsule. Add the first artifact below, or drag one in.'}<div style={{ margin: '18px auto 0', width: 120 }}><DrgFit n="future" w={120} h={91} /></div></div>}
