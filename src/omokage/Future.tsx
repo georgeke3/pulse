@@ -16,6 +16,7 @@ import { SIZES, TileBody, classify, gistOf, sizeOf, type Env, type Size } from '
 import { ArtifactPage, ArtifactSheet, FileRow, MoveSheet, copyArtifacts } from './CapsuleSheets';
 import { haptic } from './haptics';
 import { Curated, useCuratedCount } from './Curated';
+import { CATS, catOf, type Cat } from './cats';
 
 export const TRASH = TRASH_ID;
 const KEEP_DAYS = 30;
@@ -295,7 +296,10 @@ export const Future = () => {
   const [pageId, setPageId] = useNavState<string | null>('future.page', null);
   const [sheetId, setSheetId] = useNavState<string | null>('future.sheet', null);
   const [moving, setMoving] = useNavState<string[] | null>('future.move', null);
-  const [curated, setCurated] = useNavState('future.curated', false);
+  const [curated, setCurated] = useNavState<boolean | string>('future.curated', false);
+  const [catView, setCatView] = useNavState<Cat | 'unsorted' | null>('future.cat', null);
+  const [boardF, setBoardF] = useState<string | null>(null);
+  useEffect(() => { setBoardF(null); }, [catView]);
   const cur = useCuratedCount();
   const [pre, setPre] = useState<ImgRef[]>([]);
   const [sel, setSel] = useState<Set<string> | null>(null);
@@ -378,13 +382,14 @@ export const Future = () => {
     })()}
     {open && !editing && !moving && <ArtifactSheet item={open} onClose={() => setSheetId(null)}
       onOpenPhoto={k => openPic([open], open, k)} onEdit={() => setEditing(open)} onMove={() => setMoving([open.id])}
-      onTrash={() => { toTrash(open); setSheetId(null); setPageId(null); }} onWhen={v => update(open.id, { meta: { ...(open.meta ?? {}), when: v || undefined } })} env={{ kids }} onSize={s => setSize(open, s)} onFlag={() => flag(open)} />}
+      onTrash={() => { toTrash(open); setSheetId(null); setPageId(null); }} onWhen={v => update(open.id, { meta: { ...(open.meta ?? {}), when: v || undefined } })} onCat={c => update(open.id, { meta: { ...(open.meta ?? {}), cat: c ?? undefined } })} env={{ kids }} onSize={s => setSize(open, s)} onFlag={() => flag(open)} />}
     {moving && <MoveSheet ids={moving} items={mine} onClose={() => setMoving(null)} onPick={to => { moveTo(moving, to); setToast(`Moved to ${nameOf(to, byId)}`); setMoving(null); setSel(null); if (sheetId) setSheetId(null); setPageId(null); }} />}
     {editing && <PinEdit item={editing} onClose={() => setEditing(null)} onSave={(body, imgs) => { const { images: _i, ...meta } = (editing.meta ?? {}) as Record<string, unknown>; update(editing.id, { body, meta: imgs.length ? { ...meta, images: imgs } : meta }); setEditing(null); }} />}
   </>;
   const photoItems = mine.filter(i => imgsOf(i).length);
 
-  if (curated) return <Curated onClose={() => setCurated(false)} />;
+  const openItem = (id: string) => { const i = byId.get(id); if (!i) return; setCurated(false); if (isCapsule(i)) setBoard(id); else setPageId(id); };
+  if (curated) return <Curated focus={typeof curated === 'string' ? curated : undefined} onClose={() => setCurated(false)} onOpenItem={openItem} />;
 
   if (allPhotos) {
     const shots = shotsOf(photoItems);
@@ -431,6 +436,93 @@ export const Future = () => {
         </div>
         {trash.length > 1 && <button className="chip press" style={{ position: 'relative', height: 44, color: sure === 'all' ? '#fff' : CRIMSON, background: sure === 'all' ? CRIMSON : '#fff' }} onClick={() => (sure === 'all' ? (trash.forEach(removeDeep), setSure(null)) : setSure('all'))}>{sure === 'all' ? `Tap again to delete ${trash.length} for good` : 'Empty trash'}</button>}
         {overlays}
+      </div>
+    );
+  }
+
+  /* ---------- the front page: Inbox, then four doors; a door opens its category ---------- */
+  const titleOf = (i: Item) => (i.title || gistOf(i)).split('\n')[0];
+  const inCat = (k: Cat) => mine.filter(i => catOf(i) === k);
+  const unsorted = kids(ROOT).filter(i => isCapsule(i) && !catOf(i));
+  const curMap = cur.map;
+  const todayS = todayStr();
+  if (here === ROOT && !catView) {
+    const inboxN = kids(INBOX).length;
+    const lead = (k: Cat) => { const l = inCat(k); if (k === 'plan') { const up = l.filter(i => typeof i.meta?.when === 'string' && String(i.meta.when) >= todayS).sort((a, b) => String(a.meta!.when).localeCompare(String(b.meta!.when)))[0]; if (up) return { t: titleOf(up), s: `next ${fromDstr(String(up.meta!.when)).toLocaleDateString('en', { month: 'short', day: 'numeric' })}` }; } const x = [...l].sort((a, b) => b.at.localeCompare(a.at))[0]; return x ? { t: titleOf(x), s: '' } : null; };
+    return (
+      <div className="screen" style={{ paddingBottom: 12, touchAction: 'pan-y' }}>
+        <Decor />
+        <div ref={keepScroll('future:doors')} className="scroll grow" style={{ position: 'relative', margin: '0 -24px -12px', padding: '10px 24px 104px' }}>
+          {cur.has && (
+            <button className="press" onClick={() => setCurated(true)} aria-label={`Curated, ${cur.n} waiting`} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', height: 48, marginBottom: 12, padding: '0 16px', borderRadius: 14, background: cur.n ? 'rgba(255,251,241,.9)' : 'rgba(255,255,255,.55)', boxShadow: cur.n ? '0 0 0 1px rgba(176,138,100,.45)' : '0 0 0 1px rgba(43,50,71,.10)' }}>
+              <span className="it" style={{ fontSize: 15, flex: 1, textAlign: 'left' }}>Curated</span>
+              <span className="caps">{cur.n ? `${cur.n} waiting` : 'all seen'}</span>
+            </button>
+          )}
+          <button className="press" onClick={() => setBoard(INBOX)} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', height: 64, marginBottom: 12, padding: '0 16px', borderRadius: 16, background: INK, color: '#fff', textAlign: 'left' }}>
+            <span className="serif" style={{ fontSize: 18, flex: 1 }}>Inbox</span>
+            <span style={{ fontSize: 12, opacity: .75 }}>{inboxN ? `${inboxN} to sort` : 'all sorted'}</span>
+            <span style={{ fontSize: 18, opacity: .7 }}>›</span>
+          </button>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+            {CATS.map(c => { const n = inCat(c.k).length, l = lead(c.k);
+              return (
+                <button key={c.k} className="press" onClick={() => { haptic(6); setCatView(c.k); }} aria-label={`${c.label}, ${n}`} style={{ height: 126, borderRadius: 18, padding: 14, background: c.hue, textAlign: 'left', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '0 0 0 1px rgba(43,50,71,.06)' }}>
+                  <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span className="serif" style={{ fontSize: 20 }}>{c.label}</span><span style={{ fontSize: 13, color: INK2 }}>{n || ''}</span></span>
+                  <span>{l ? <><span className="it" style={{ fontSize: 14, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{l.t}</span>{l.s && <span style={{ fontSize: 11.5, color: INK2 }}>{l.s}</span>}</> : <span style={{ fontSize: 12, color: INK2 }}>nothing here yet</span>}</span>
+                </button>); })}
+          </div>
+          {unsorted.length > 0 && <button className="press" onClick={() => setCatView('unsorted')} style={{ display: 'flex', alignItems: 'center', width: '100%', marginTop: 14, padding: '10px 4px', fontSize: 13.5, color: INK2 }}><span className="it" style={{ flex: 1, textAlign: 'left' }}>{unsorted.length} capsule{unsorted.length > 1 ? 's' : ''} without a category</span><span>›</span></button>}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 22, marginTop: unsorted.length ? 2 : 16 }}>
+            {photoItems.length > 0 && <button className="press" onClick={() => setAllPhotos(true)} style={{ fontSize: 12.5, color: INK2 }}>Photos · {photoItems.reduce((n, i) => n + imgsOf(i).length, 0)}</button>}
+            {trash.length > 0 && <button className="press" onClick={() => setBoard(TRASH)} style={{ fontSize: 12.5, color: INK2 }}>Trash · {trash.length}</button>}
+          </div>
+        </div>
+        <div style={{ position: 'absolute', left: 24, right: 24, bottom: 12, zIndex: 2 }}>
+          {toast && <div role="status" className="it" style={{ textAlign: 'center', fontSize: 13, color: INK2, marginBottom: 8 }}>{toast}</div>}
+          <Capture label="Save an idea, link or question…" onTap={openCapture} onPhotos={takePhotos} />
+        </div>
+        {sheet}{overlays}
+      </div>
+    );
+  }
+  if (here === ROOT && catView) {
+    const unsortedView = catView === 'unsorted';
+    const def = CATS.find(c => c.k === catView);
+    let rows = unsortedView ? unsorted : inCat(catView as Cat);
+    const boards: string[] = Array.from(new Set<string>(rows.map(i => parentOf(i)).filter(b => b !== ROOT && b !== INBOX)));
+    if (boardF) rows = rows.filter(i => parentOf(i) === boardF);
+    rows = catView === 'plan' ? [...rows].sort((a, b) => (String(a.meta?.when ?? '9999')).localeCompare(String(b.meta?.when ?? '9999'))) : [...rows].sort((a, b) => b.at.localeCompare(a.at));
+    return (
+      <div className="screen" style={{ paddingBottom: 12, touchAction: 'pan-y' }}>
+        <Decor />
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'baseline', gap: 10, paddingBottom: 6, paddingTop: 8 }}>
+          <button className="serif press" onClick={() => setCatView(null)} style={{ fontSize: 26, lineHeight: 1.15, textAlign: 'left', flex: 1 }}>{unsortedView ? 'No category' : def!.label}</button>
+          <span className="caps">{rows.length}</span>
+        </div>
+        {boards.length > 1 && <div className="scroll" style={{ position: 'relative', display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -24px', padding: '2px 24px 8px' }}>
+          <button className={`chip press ${boardF ? '' : 'on'}`} style={{ height: 32, flex: 'none' }} onClick={() => setBoardF(null)}>All</button>
+          {boards.map(b => <button key={b} className={`chip press ${boardF === b ? 'on' : ''}`} style={{ height: 32, flex: 'none' }} onClick={() => setBoardF(boardF === b ? null : b)}>{nameOf(b, byId)}</button>)}
+        </div>}
+        <div ref={keepScroll(`future:cat:${catView}`)} className="scroll grow" style={{ position: 'relative', margin: '0 -24px -12px', padding: '6px 24px 104px', WebkitMaskImage: FADE, maskImage: FADE }}>
+          {rows.length === 0 && <div className="it mute" style={{ textAlign: 'center', marginTop: 48, fontSize: 15 }}>{unsortedView ? 'Everything has a category.' : 'Nothing here yet. Open an artifact or capsule and choose a category.'}</div>}
+          {rows.map(i => { const w = typeof i.meta?.when === 'string' ? String(i.meta.when) : '', cid = curMap.get(i.id), par = parentOf(i);
+            return (
+              <div key={i.id} style={{ display: 'flex', alignItems: 'stretch', gap: 8, marginBottom: 8 }}>
+                <button className="press" onClick={() => { haptic(6); if (isCapsule(i)) setBoard(i.id); else setPageId(i.id); }} style={{ flex: 1, minWidth: 0, textAlign: 'left', padding: '13px 14px', borderRadius: 14, background: 'rgba(255,255,255,.78)', boxShadow: '0 0 0 1px rgba(43,50,71,.07)', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <span className="serif" style={{ fontSize: 17, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{titleOf(i)}</span>
+                  <span style={{ fontSize: 11.5, color: INK2 }}>{w ? <b style={{ color: CRIMSON, fontWeight: 600 }}>{fromDstr(w).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</b> : null}{w ? ' · ' : ''}{par !== ROOT && par !== INBOX ? `${nameOf(par, byId)} · ` : ''}{isCapsule(i) ? 'capsule' : ago(i.day)}</span>
+                </button>
+                {unsortedView
+                  ? <CatChip v={null} set={c => update(i.id, { meta: { ...(i.meta ?? {}), cat: c ?? undefined } })} />
+                  : cid ? <button className="chip press" onClick={() => { haptic(6); setCurated(cid); }} style={{ height: 'auto', alignSelf: 'stretch', padding: '0 12px', flex: 'none' }}>Curated</button> : null}
+              </div>); })}
+        </div>
+        <div style={{ position: 'absolute', left: 24, right: 24, bottom: 12, zIndex: 2 }}>
+          {toast && <div role="status" className="it" style={{ textAlign: 'center', fontSize: 13, color: INK2, marginBottom: 8 }}>{toast}</div>}
+          <Capture label="Save an idea, link or question…" onTap={openCapture} onPhotos={takePhotos} />
+        </div>
+        {sheet}{overlays}
       </div>
     );
   }
@@ -490,6 +582,7 @@ export const Future = () => {
         </div>
         {here === ROOT && photoItems.length > 0 && !sel && <button className="chip press" style={{ height: 32 }} onClick={() => setAllPhotos(true)}>Photos · {photoItems.reduce((n, i) => n + imgsOf(i).length, 0)}</button>}
         {here === INBOX && !sel && list.some(i => !isCapsule(i)) && <button className="chip on press" style={{ height: 32, padding: '0 14px' }} onClick={() => setPageId(list.find(i => !isCapsule(i))!.id)}>Sort</button>}
+        {here !== ROOT && here !== INBOX && here !== TRASH && !sel && byId.get(here) && <CatChip v={catOf(byId.get(here)!)} set={c => { const x = byId.get(here)!; update(here, { meta: { ...(x.meta ?? {}), cat: c ?? undefined } }); }} />}
         {here !== ROOT && here !== INBOX && here !== TRASH && !sel && byId.get(here) && <WhenChip v={String(byId.get(here)!.meta?.when ?? '')} set={v => { const c = byId.get(here)!; update(here, { meta: { ...(c.meta ?? {}), when: v || undefined } }); }} />}
         {list.length > 0 && <button className="press caps" style={{ padding: '6px 0' }} onClick={() => setSel(sel ? null : new Set())}>{sel ? 'done' : 'select'}</button>}
       </div>
@@ -551,6 +644,17 @@ export const Future = () => {
     </div>
   );
 };
+
+/** A capsule or artifact's category; a native picker under the label, like the date. */
+export const CatChip = ({ v, set }: { v: Cat | null; set: (c: Cat | null) => void }) => (
+  <label className={`chip press ${v ? 'on' : ''}`} style={{ height: 32, position: 'relative', overflow: 'hidden', flex: 'none' }}>
+    {v ? CATS.find(c => c.k === v)!.label : 'category'}
+    <select value={v ?? ''} onChange={e => set((e.target.value || null) as Cat | null)} aria-label="Category" style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%' }}>
+      <option value="">None</option>
+      {CATS.map(c => <option key={c.k} value={c.k}>{c.label}</option>)}
+    </select>
+  </label>
+);
 
 /** A plan's day: dated capsules and artifacts show up ahead of now on Home's trail. */
 export const WhenChip = ({ v, set }: { v: string; set: (v: string) => void }) => (

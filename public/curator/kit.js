@@ -122,13 +122,13 @@
         r.push({ x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width) }); });
       const j = JSON.stringify(r); if (j !== lastR) { lastR = j; send({ op: 'mics', rects: r }); }
     }, 120);
-    return { db, dict, close: () => send({ op: 'close' }) };
+    return { db, dict, close: () => send({ op: 'close' }), open: (item) => send({ op: 'open', item }) };
   }
   K.close = null;
   async function connect() {
     hydrateLocal();
     let db = null;
-    if (HOST) { const b = bridge(); db = b.db; K.dict = b.dict; K.close = b.close; wireDictation(); }
+    if (HOST) { const b = bridge(); db = b.db; K.dict = b.dict; K.close = b.close; K.bridge = b; wireDictation(); }
     else if (window.claude && window.claude.use) {
       try { db = await window.claude.use('db'); } catch {}
       try { K.dict = await window.claude.use('dictation'); wireDictation(); } catch {}
@@ -299,7 +299,7 @@
           h('span', { class: 'st ' + (run ? 'read' : '') }, run ? 'Handled in v' + run.version : 'Waiting for next run')), f.text ? h('p', {}, f.text) : null, run && run.summary ? h('div', { class: 'hint' }, run.summary) : null); })) : h('div', { class: 'hint' }, 'Nothing yet')], { bare: false });
     app().replaceChildren(h('div', { class: 'screen it-' + id, style: theme(id) + ';font-family:' + (m.theme['--sans'] || 'var(--sans)') }, h('div', { class: 'wrap' },
       h('div', { class: 'top' }, h('button', { class: 'ib', type: 'button', 'aria-label': 'Back to queue', onClick: () => { location.hash = ''; } }, K.ico.back()),
-        h('div', { class: 'chips' }, h('span', { class: 'chip' }, 'v' + m.version), h('span', { class: 'chip' + (st === 'changing' ? ' on' : '') }, { proposed: 'New', revised: 'Updated', changing: 'Changing', kept: 'Kept', declined: 'Passed' }[st]))),
+        h('div', { class: 'chips' }, HOST && m.item && K.bridge ? h('button', { class: 'chip', type: 'button', onClick: () => K.bridge.open(m.item) }, 'Open source') : null, h('span', { class: 'chip' }, 'v' + m.version), h('span', { class: 'chip' + (st === 'changing' ? ' on' : '') }, { proposed: 'New', revised: 'Updated', changing: 'Changing', kept: 'Kept', declined: 'Passed' }[st]))),
       body, notes,
       h('div', { class: 'dock' }, K.micBtn('Dictate feedback'),
         h('button', { class: 'btn pri', type: 'button', onClick: () => { addFeedback(id, { decision: 'keep', text: '' }); K.toast('Kept', { label: 'Add a note', fn: () => K.ask(id, null, 'keep') }); } }, 'Keep'),

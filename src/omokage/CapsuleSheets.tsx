@@ -1,3 +1,4 @@
+import { CATS, catOf, type Cat } from './cats';
 import { useRef, useState, type ReactNode } from 'react';
 import { ActionBar } from './Actions';
 import { INBOX, ROOT, descendants, isCapsule, nameOf, ordered, parentOf } from './capsules';
@@ -20,8 +21,8 @@ const Shape = ({ s, on }: { s: Size; on: boolean }) => {
 };
 
 /** Options for an artifact: its size, where it lives, edit, delete. */
-export const ArtifactSheet = ({ item, env, onClose, onOpenPhoto, onEdit, onMove, onTrash, onSize, onFlag, onWhen }: {
-  item: Item; env: Env; onClose: () => void; onOpenPhoto: (k: number) => void; onEdit: () => void; onMove: () => void; onTrash: () => void; onWhen: (v: string) => void;
+export const ArtifactSheet = ({ item, env, onClose, onOpenPhoto, onEdit, onMove, onTrash, onSize, onFlag, onWhen, onCat }: {
+  item: Item; env: Env; onClose: () => void; onOpenPhoto: (k: number) => void; onEdit: () => void; onMove: () => void; onTrash: () => void; onWhen: (v: string) => void; onCat: (c: Cat | null) => void;
   onSize: (s: Size | null) => void; onFlag: () => void;
 }) => {
   const a = classify(item), size = sizeOf(a, env), picked = typeof item.meta?.size === 'string';
@@ -41,6 +42,11 @@ export const ArtifactSheet = ({ item, env, onClose, onOpenPhoto, onEdit, onMove,
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {SIZE_ORDER.map(s => <button key={s} className={`chip press ${s === size ? 'on' : ''}`} onClick={() => onSize(s)} style={{ height: 40, gap: 6, padding: '0 10px 0 7px' }}><Shape s={s} on={s === size} /><span style={{ fontSize: 12 }}>{SIZE_NAME[s]}</span></button>)}
           {picked && <button className="chip press" onClick={() => onSize(null)} style={{ height: 40, fontSize: 12 }}>auto</button>}
+        </div>
+
+        <div className="caps" style={{ margin: '16px 0 8px' }}>Category</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {CATS.map(x => <button key={x.k} className={`chip press ${catOf(item) === x.k ? 'on' : ''}`} onClick={() => onCat(item.meta?.cat === x.k ? null : x.k)} style={{ height: 40 }}>{x.label}</button>)}
         </div>
 
         <div className="caps" style={{ margin: '16px 0 8px' }}>When</div>

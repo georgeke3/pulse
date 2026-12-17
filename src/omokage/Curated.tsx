@@ -7,7 +7,7 @@ import { stopDictation } from './dictation';
 import { Mic } from './Mic';
 
 type Rows = Record<string, unknown>;
-interface Entry { id: string; title: string; category: string; version: number }
+interface Entry { id: string; title: string; category: string; version: number; item?: string }
 
 const load = async (): Promise<Rows> => {
   if (!cloud) return {};
@@ -18,7 +18,7 @@ const load = async (): Promise<Rows> => {
 /** How many curated pages are waiting for a look (new or updated). */
 export const useCuratedCount = () => {
   const s = useCloudSession();
-  const [n, setN] = useState(0), [has, setHas] = useState(false);
+  const [n, setN] = useState(0), [has, setHas] = useState(false), [map, setMap] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     let dead = false;
     (async () => {
@@ -26,16 +26,16 @@ export const useCuratedCount = () => {
         const list = (await (await fetch('/curator/manifest.json', { cache: 'no-store' })).json()) as Entry[];
         const rows = await load();
         if (dead) return;
-        setHas(list.length > 0);
+        setHas(list.length > 0); setMap(new Map(list.filter(e => e.item).map(e => [e.item!, e.id])));
         setN(list.filter(e => { const st = (rows[`dossiers/${e.id}`] as { status?: string } | undefined)?.status; return !st || st === 'proposed' || st === 'revised'; }).length);
       } catch { /* offline: no bar */ }
     })();
     return () => { dead = true; };
   }, [s?.user.id]);
-  return { n, has };
+  return { n, has, map };
 };
 
-export const Curated = ({ onClose }: { onClose: () => void }) => {
+export const Curated = ({ onClose, focus, onOpenItem }: { onClose: () => void; focus?: string; onOpenItem?: (id: string) => void }) => {
   const s = useCloudSession();
   const uid = s?.user.id;
   const frame = useRef<HTMLIFrameElement>(null);
@@ -54,6 +54,7 @@ export const Curated = ({ onClose }: { onClose: () => void }) => {
       if (!m || m.kit !== 1 || e.source !== frame.current?.contentWindow) return;
       if (m.op === 'list') void push();
       else if (m.op === 'close') onClose();
+      else if (m.op === 'open' && typeof (m as { item?: unknown }).item === 'string') onOpenItem?.((m as unknown as { item: string }).item);
       else if (m.op === 'set' && cloud && uid && m.path) {
         rows.current = { ...rows.current, [m.path]: m.data }; last.current = JSON.stringify(rows.current);
         cloud.request('POST', 'omokage_curator', { query: { on_conflict: 'user_id,path' }, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ user_id: uid, path: m.path, data: m.data }] }).catch(console.error);
@@ -63,10 +64,10 @@ export const Curated = ({ onClose }: { onClose: () => void }) => {
     window.addEventListener('message', onMsg);
     const t = setInterval(() => { if (!document.hidden) void push(); }, 8000);
     return () => { window.removeEventListener('message', onMsg); clearInterval(t); stopDictation(); };
-  }, [uid, push, onClose]);
+  }, [uid, push, onClose, onOpenItem]);
 
   return createPortal(<>
-    <iframe ref={frame} title="Curated" src="/curator/index.html?host=1" allow="microphone" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 100000, background: '#F4EFE6' }} />
+    <iframe ref={frame} title="Curated" src={`/curator/index.html?host=1${focus ? `#doss-${focus}` : ''}`} allow="microphone" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 100000, background: '#F4EFE6' }} />
     {mics.slice(0, 1).map(r => <div key="mic" className="omk" style={{ position: 'fixed', left: r.x, top: r.y, zIndex: 100001, height: 'auto', width: 'auto', overflow: 'visible', background: 'none' }}><Mic flip size={r.w} onText={t => post({ dict: { type: 'final', text: t } })} /></div>)}
   </>, document.body);
 };

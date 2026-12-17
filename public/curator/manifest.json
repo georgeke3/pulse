@@ -1,5 +1,26 @@
 [
-{"id": "digitizing-docs","title": "Digitizing Docs","category": "plan","version": 2},
-{"id": "settei","title": "Settei","category": "inspiration","version": 2},
-{"id": "think-little","title": "Think Little","category": "idea","version": 2}
+{
+"id": "digitizing-docs",
+"title": "Digitizing Docs",
+"category": "plan",
+"version": 2,
+"item": "f8d2740d-d797-43c3-983a-d18b92b43a08"},
+{
+"id": "settei",
+"title": "Settei",
+"category": "inspiration",
+"version": 2,
+"item": "e96ba93d-a4fe-4a08-a5fe-50128a8f72a6"},
+{
+"id": "think-little",
+"title": "Think Little",
+"category": "idea",
+"version": 2,
+"item": "26b87985-4356-4170-95bc-e43332f0fd00"},
+{
+"id": "basketball-hoop",
+"title": "Basketball hoop",
+"category": "want",
+"version": 1,
+"item": "30c7d530-7977-4c38-a204-487a35744569"}
 ]
