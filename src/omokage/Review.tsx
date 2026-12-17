@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store';
 import { haptic } from './haptics';
+import { Mic } from './Mic';
 import { useItems } from './items';
 import { applyProposal, lastReadAt, readNow, unread } from './reader';
 import { useProposals, useThreads, type Proposal } from './threads';
@@ -108,7 +109,7 @@ export const Review = () => {
               <div className="serif" style={{ fontSize: 19, lineHeight: 1.25, color: INK, marginTop: 3 }}>{w.t}</div>
               {p.why && <div className="it" style={{ fontSize: 14, color: INK2, marginTop: 4, lineHeight: 1.4 }}>{p.why}</div>}
               {p.payload.quote && <div className="it" style={{ fontSize: 14.5, color: INK, marginTop: 6 }}>“{p.payload.quote}”</div>}
-              {p.kind === 'question' && <textarea value={answers[p.id] ?? ''} onChange={e => setAnswers(a => ({ ...a, [p.id]: e.target.value }))} rows={2} placeholder="Your answer" style={{ width: '100%', marginTop: 8, fontFamily: 'var(--serif)', fontSize: 16, border: 0, borderBottom: '1px solid rgba(43,50,71,.16)', background: 'transparent', resize: 'none', outline: 0, color: INK }} />}
+              {p.kind === 'question' && <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, marginTop: 8 }}><div style={{ flex: 1, minWidth: 0 }}><textarea value={answers[p.id] ?? ''} onChange={e => setAnswers(a => ({ ...a, [p.id]: e.target.value }))} rows={2} placeholder="Your answer" style={{ width: '100%', fontFamily: 'var(--serif)', fontSize: 16, border: 0, borderBottom: '1px solid rgba(43,50,71,.16)', background: 'transparent', resize: 'none', outline: 0, color: INK }} /></div><Mic size={44} onText={x => setAnswers(a => ({ ...a, [p.id]: (a[p.id] ?? '').trim() ? `${(a[p.id] ?? '').trimEnd()} ${x}` : x }))} /></div>}
               <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
                 <button className="chip on press" onClick={() => yes(p)} style={{ height: 36, minWidth: 64 }}>{p.kind === 'question' ? 'Answer' : 'Yes'}</button>
                 {p.kind !== 'question' && <button className="chip press" onClick={() => yes(p, true)} style={{ height: 36 }}>Yes, then edit</button>}
