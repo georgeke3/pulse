@@ -93,6 +93,7 @@
   }
   /* Inside the Omokage app the page sits in a frame: the app owns the database and the microphone and we talk to it by messages. */
   const HOST = window.parent !== window && /[?&]host=1/.test(location.search);
+  if (HOST) document.documentElement.classList.add('host');
   const dictH = {};
   function bridge() {
     let rows = {}; const regs = [];
@@ -112,6 +113,15 @@
       stop: () => { send({ op: 'dictStop' }); return Promise.resolve(); },
       onPartial: (f) => { dictH.partial = f; }, onFinal: (f) => { dictH.final = f; }, onState: (f) => { dictH.state = f; },
     };
+    /* The app draws the real microphone over each .mic slot (same component and tap as everywhere else); we only report where the slots are. */
+    let lastR = '';
+    setInterval(() => {
+      const r = [];
+      document.querySelectorAll('.mic').forEach((el) => { const b = el.getBoundingClientRect(); if (b.width < 4) return;
+        const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); if (top !== el && !el.contains(top)) return;
+        r.push({ x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width) }); });
+      const j = JSON.stringify(r); if (j !== lastR) { lastR = j; send({ op: 'mics', rects: r }); }
+    }, 120);
     return { db, dict, close: () => send({ op: 'close' }) };
   }
   K.close = null;
@@ -140,6 +150,7 @@
     const d = K.dict; if (!d) return;
     d.onPartial(({ text }) => { if (sheetEl) sheetEl.live.textContent = text || ''; });
     d.onFinal(({ text }) => {
+      if (!sheetEl) K.ask(currentId, null);
       if (!sheetEl) return;
       const ta = sheetEl.ta; ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + text; sheetEl.live.textContent = '';
     });
@@ -147,6 +158,7 @@
   }
   K.micBtn = (label) => {
     if (!K.dict) return null;
+    if (HOST) return h('button', { class: 'mic hostslot', 'aria-hidden': 'true', tabindex: '-1', type: 'button' });
     const b = h('button', { class: 'mic', 'aria-label': label || 'Dictate', type: 'button', onClick: () => {
       if (b.classList.contains('live')) { K.dict.stop().catch(() => {}); return; }
       if (!sheetEl) K.ask(currentId, null);

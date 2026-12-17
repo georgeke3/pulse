@@ -3,7 +3,8 @@
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cloud, useCloudSession } from '../cloudClient';
-import { deliver, startDictation, stopDictation } from './dictation';
+import { stopDictation } from './dictation';
+import { Mic } from './Mic';
 
 type Rows = Record<string, unknown>;
 interface Entry { id: string; title: string; category: string; version: number }
@@ -40,6 +41,7 @@ export const Curated = ({ onClose }: { onClose: () => void }) => {
   const frame = useRef<HTMLIFrameElement>(null);
   const rows = useRef<Rows>({});
   const last = useRef('');
+  const [mics, setMics] = useState<{ x: number; y: number; w: number }[]>([]);
 
   const post = useCallback((m: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ kit: 1, ...m }, location.origin), []);
   const push = useCallback(async () => {
@@ -55,19 +57,16 @@ export const Curated = ({ onClose }: { onClose: () => void }) => {
       else if (m.op === 'set' && cloud && uid && m.path) {
         rows.current = { ...rows.current, [m.path]: m.data }; last.current = JSON.stringify(rows.current);
         cloud.request('POST', 'omokage_curator', { query: { on_conflict: 'user_id,path' }, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ user_id: uid, path: m.path, data: m.data }] }).catch(console.error);
-      } else if (m.op === 'dictStart') {
-        void (async () => {
-          const r = await startDictation('curated');
-          if (!r) { post({ dict: { type: 'state', state: 'idle' } }); return; }
-          post({ dict: { type: 'state', state: 'listening' } });
-          r.done.then(async t => { if (t && await deliver(r.id)) post({ dict: { type: 'final', text: t } }); }, () => undefined).finally(() => post({ dict: { type: 'state', state: 'idle' } }));
-        })();
-      } else if (m.op === 'dictStop') stopDictation();
+      } else if (m.op === 'mics') setMics((m as { rects?: { x: number; y: number; w: number }[] }).rects ?? []);
+      else if (m.op === 'dictStop') stopDictation();
     };
     window.addEventListener('message', onMsg);
     const t = setInterval(() => { if (!document.hidden) void push(); }, 8000);
     return () => { window.removeEventListener('message', onMsg); clearInterval(t); stopDictation(); };
   }, [uid, push, onClose]);
 
-  return createPortal(<iframe ref={frame} title="Curated" src="/curator/index.html?host=1" allow="microphone" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 100000, background: '#F4EFE6' }} />, document.body);
+  return createPortal(<>
+    <iframe ref={frame} title="Curated" src="/curator/index.html?host=1" allow="microphone" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 100000, background: '#F4EFE6' }} />
+    {mics.slice(0, 1).map(r => <div key="mic" className="omk" style={{ position: 'fixed', left: r.x, top: r.y, zIndex: 100001, height: 'auto', width: 'auto', overflow: 'visible', background: 'none' }}><Mic flip size={r.w} onText={t => post({ dict: { type: 'final', text: t } })} /></div>)}
+  </>, document.body);
 };

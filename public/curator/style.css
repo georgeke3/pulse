@@ -83,3 +83,9 @@ pre.code{background:#1E2230;color:#F1EBDD;border-radius:14px;padding:12px;font:1
 
 .te small{display:block}
 .screen.it-settei .st.read{border-color:#8FD1A8;color:#8FD1A8}.screen.it-settei .st.blocked{border-color:#FF9B8F;color:#FF9B8F}
+
+/* inside the Omokage app: same header metrics, fonts and mic as the rest of the app */
+.hostslot{opacity:0}
+html.host .wrap{padding-left:24px;padding-right:24px}
+html.host .top{padding:calc(env(safe-area-inset-top) + 24px) 0 6px;min-height:calc(env(safe-area-inset-top) + 68px);align-items:flex-end}
+html.host h1.t{font:400 34px/1 var(--serif)!important;letter-spacing:-.015em}

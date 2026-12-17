@@ -9,7 +9,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 let seq = 0;
 
 /** Tap to start, tap again to stop. The text lands through onText a moment later. Recording itself lives in dictation.ts (saved as it goes, retried, recoverable). */
-export const Mic = ({ onText, size = 52 }: { onText: (t: string) => void; size?: number }) => {
+export const Mic = ({ onText, size = 52, flip = false }: { onText: (t: string) => void; size?: number; flip?: boolean }) => {
   const me = useRef(`mic${++seq}`).current;
   const d = useDictation();
   const live = useRef(true), cb = useRef(onText); cb.current = onText;
@@ -34,7 +34,7 @@ export const Mic = ({ onText, size = 52 }: { onText: (t: string) => void; size?:
   return (
     <span style={{ position: 'relative', display: 'inline-flex', flex: 'none' }}>
       {on && (
-        <span aria-live="polite" style={{ position: 'absolute', right: size + 10, top: '50%', transform: 'translateY(-50%)', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderRadius: 99, background: 'rgba(255,255,255,.97)', boxShadow: '0 0 0 1px rgba(43,50,71,.12), 0 6px 16px rgba(43,50,71,.08)', fontSize: 13.5, color: INK }}>
+        <span aria-live="polite" style={{ position: 'absolute', [flip ? 'left' : 'right']: size + 10, top: '50%', transform: 'translateY(-50%)', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderRadius: 99, background: 'rgba(255,255,255,.97)', boxShadow: '0 0 0 1px rgba(43,50,71,.12), 0 6px 16px rgba(43,50,71,.08)', fontSize: 13.5, color: INK }}>
           <i style={{ width: 8, height: 8, borderRadius: 4, background: EMBER, animation: 'omk-rec 1s ease-in-out infinite' }} />
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>{clock(secs)}</span>
           <span style={{ opacity: .6 }}>· tap to stop</span>
