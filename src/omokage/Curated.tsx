@@ -1,5 +1,6 @@
 // Future › Curated: the queue of decorated pages the curator makes (public/curator). The page runs in a frame and talks to the app by messages:
 // the app owns the database (omokage_curator, one row per path) and the microphone, so feedback and ticks are saved like everything else.
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cloud, useCloudSession } from '../cloudClient';
 import { deliver, startDictation, stopDictation } from './dictation';
@@ -68,5 +69,5 @@ export const Curated = ({ onClose }: { onClose: () => void }) => {
     return () => { window.removeEventListener('message', onMsg); clearInterval(t); stopDictation(); };
   }, [uid, push, onClose]);
 
-  return <iframe ref={frame} title="Curated" src="/curator/index.html?host=1" allow="microphone" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 60, background: '#F4EFE6' }} />;
+  return createPortal(<iframe ref={frame} title="Curated" src="/curator/index.html?host=1" allow="microphone" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 100000, background: '#F4EFE6' }} />, document.body);
 };
