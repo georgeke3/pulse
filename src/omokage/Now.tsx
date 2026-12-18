@@ -86,7 +86,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
         </button>
       )}
 
-      <div className="scroll grow" style={{ margin: '0 -24px', padding: '0 24px 8px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 24px), transparent)' }}>
+      <div className="scroll grow" style={{ margin: '0 -24px', padding: '0 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 64px), transparent)' }}>
         {recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
         {recent.map(i => (
           <button key={i.id} className="press" onClick={() => { haptic(6); setEdit(i.id); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px 0', borderBottom: '1px solid rgba(43,50,71,.07)' }}>

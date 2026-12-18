@@ -75,7 +75,7 @@ export const Atmos = ({ mode }: { mode: Mode }) => {
   if (mode === 'present') return (
     <svg {...box}>
       {Array.from({ length: 27 }, (_, i) => <line key={i} x1="0" x2="393" y1={120 + i * 28} y2={120 + i * 28} stroke={GOLD} strokeWidth=".5" opacity=".10" />)}
-      <line x1="22" x2="22" y1="0" y2="852" stroke={CRIMSON} strokeWidth=".6" opacity=".14" />
+      <line x1="9" x2="9" y1="0" y2="852" stroke={CRIMSON} strokeWidth=".6" opacity=".14" />
       <circle cx="330" cy="120" r="150" fill="none" stroke={GOLD} strokeWidth=".6" opacity=".18" />
       <circle cx="330" cy="120" r="110" fill="none" stroke={GOLD} strokeWidth=".6" opacity=".12" strokeDasharray="2 6" />
       <path d="M330 -30 V270 M180 120 H480" stroke={GOLD} strokeWidth=".5" opacity=".14" />
