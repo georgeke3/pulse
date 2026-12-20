@@ -94,6 +94,7 @@
   /* Inside the Omokage app the page sits in a frame: the app owns the database and the microphone and we talk to it by messages. */
   const HOST = window.parent !== window && /[?&]host=1/.test(location.search);
   if (HOST) document.documentElement.classList.add('host');
+  K.focused = HOST && /^#doss-/.test(location.hash); // opened straight onto a page from the app: back returns there, not to the queue
   const dictH = {};
   function bridge() {
     let rows = {}; const regs = [];
@@ -298,7 +299,7 @@
         return h('div', { class: 'fl' }, h('div', { class: 'meta' }, h('span', { class: 'st' }, { keep: 'Keep', change: 'Change', no: 'No', note: 'Note' }[f.decision]), f.target ? 'on ' + f.target : null, 'v' + f.version,
           h('span', { class: 'st ' + (run ? 'read' : '') }, run ? 'Handled in v' + run.version : 'Waiting for next run')), f.text ? h('p', {}, f.text) : null, run && run.summary ? h('div', { class: 'hint' }, run.summary) : null); })) : h('div', { class: 'hint' }, 'Nothing yet')], { bare: false });
     app().replaceChildren(h('div', { class: 'screen it-' + id, style: theme(id) + ';font-family:' + (m.theme['--sans'] || 'var(--sans)') }, h('div', { class: 'wrap' },
-      h('div', { class: 'top' }, h('button', { class: 'ib', type: 'button', 'aria-label': 'Back to queue', onClick: () => { location.hash = ''; } }, K.ico.back()),
+      h('div', { class: 'top' }, h('button', { class: 'ib', type: 'button', 'aria-label': 'Back to queue', onClick: () => { if (K.focused && K.close) K.close(); else location.hash = ''; } }, K.ico.back()),
         h('div', { class: 'chips' }, HOST && m.item && K.bridge ? h('button', { class: 'chip', type: 'button', onClick: () => K.bridge.open(m.item) }, 'Open source') : null, h('span', { class: 'chip' }, 'v' + m.version), h('span', { class: 'chip' + (st === 'changing' ? ' on' : '') }, { proposed: 'New', revised: 'Updated', changing: 'Changing', kept: 'Kept', declined: 'Passed' }[st]))),
       body, notes,
       h('div', { class: 'dock' }, K.micBtn('Dictate feedback'),
