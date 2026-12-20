@@ -1,8 +1,9 @@
 /* Idea · Think Little. Flavour: an annotated essay on parchment. Concentric rings for scales of care, a source-conflict timeline. */
 Kit.register({
   meta: {
-    id: 'think-little', title: 'Think Little', category: 'idea', version: 2, status: 'proposed',
+    id: 'think-little', title: 'Think Little', category: 'idea', version: 3, status: 'revised',
     horizon: { kind: 'someday', value: 'Someday' }, by: 'curator',
+    gist: 'Wendell Berry against Think Big: start one small discipline at home. Timeline checked Dec 2026.',
     origin: 'Future › Inbox, link saved Nov 28 (berrycenter.org)',
     theme: { '--bg': '#EEE6D2', '--card': '#F8F2E3', '--ink': '#2C2B24', '--mute': '#5C5849', '--line': '#D8CDB0', '--accent': '#3F5A3A', '--soft': '#DDD2B3', '--on': '#F8F2E3',
       '--serif': 'Newsreader, Georgia, serif', '--sans': '"Public Sans", system-ui, sans-serif' },
@@ -12,8 +13,8 @@ Kit.register({
 .it-think-little .ringsvg .breathe{animation:breathe 6s ease-in-out infinite;transform-origin:50% 50%}
 @keyframes breathe{50%{transform:scale(1.015)}}
 .it-think-little .scales{display:flex;gap:6px;flex-wrap:wrap}
-.it-think-little .gist{font:400 22px/1.45 Newsreader,Georgia,serif;margin:0;text-wrap:pretty}
-.it-think-little .gist::first-letter{font-size:56px;float:left;line-height:.85;padding:6px 8px 0 0;color:var(--accent);font-weight:600}
+.it-think-little .gist{font:400 18px/1.45 Newsreader,Georgia,serif;margin:0;text-wrap:pretty}
+.it-think-little .gist::first-letter{font-size:40px;float:left;line-height:.85;padding:6px 8px 0 0;color:var(--accent);font-weight:600}
 .it-think-little .blk{border:1px solid var(--line)}
 `,
   render(root, { id, K }) {
@@ -27,7 +28,7 @@ Kit.register({
     ];
     const sel = K.getState(id, 'scale', 'Home'), cur = SC.find((s) => s.k === sel) || SC[3];
 
-    const svg = h('svg', { class: 'ringsvg', viewBox: '0 0 320 320', role: 'img', 'aria-label': 'Scales of care, from world to Mila', style: { width: '100%', maxWidth: '320px', alignSelf: 'center' } },
+    const svg = h('svg', { class: 'ringsvg', viewBox: '0 0 320 320', role: 'img', 'aria-label': 'Scales of care, from world to Mila', style: { width: '100%', maxWidth: '248px', alignSelf: 'center' } },
       SC.map((s) => h('circle', { class: s.k === sel ? 'breathe' : '', cx: 160, cy: 160, r: s.r, fill: s.k === sel ? 'var(--soft)' : 'none', stroke: 'var(--accent)', 'stroke-width': s.k === sel ? 5 : 1.5, opacity: s.k === sel ? 1 : 0.45, style: { cursor: 'pointer' }, onClick: () => K.setState(id, 'scale', s.k) })),
       h('text', { x: 160, y: 166, 'text-anchor': 'middle', fill: 'var(--ink)', style: { font: '600 16px Newsreader,serif', pointerEvents: 'none' } }, sel));
 
@@ -48,7 +49,7 @@ Kit.register({
 
       K.c.section('Scales of care', [
         svg,
-        h('div', { class: 'scales' }, SC.map((s) => h('button', { class: 'chip' + (s.k === sel ? ' on' : ''), type: 'button', style: { minHeight: '44px' }, onClick: () => K.setState(id, 'scale', s.k) }, s.k))),
+        h('div', { class: 'scales' }, SC.map((s) => h('button', { class: 'chip' + (s.k === sel ? ' on' : ''), type: 'button', style: { minHeight: '40px' }, onClick: () => K.setState(id, 'scale', s.k) }, s.k))),
         h('p', { class: 'p' }, cur.essay),
         cur.note ? h('div', { class: 'li', style: { borderTop: '1px solid var(--line)' } }, h('b', {}, 'Your note'), h('span', {}, cur.note)) : h('div', { class: 'hint' }, 'No note of yours at this scale yet.'),
       ], { by: 'curator · your notes', v: 1 }),
@@ -59,13 +60,14 @@ Kit.register({
       ])], { by: 'curator', v: 2 }),
 
       K.c.section('Timeline', [K.c.timeline([
-        { when: '1934', text: 'Berry is born in Henry County, Kentucky.', src: 'Wikipedia' },
-        { when: '1969', text: 'The essay appears in the Whole Earth Catalog.', src: 'The Kid Should See This, Berry Center' },
-        { when: '1970–72', text: 'Other sources give 1970 and 1972 for the essay.', conflict: true, src: 'Goodreads, Penguin Random House' },
-        { when: '2019', text: 'A new edition prints it with A Native Hill.', src: 'Penguin' },
-        { when: '2020', text: 'Mary Berry of the Berry Center talks through how to think little.', src: 'Everand podcast' },
-        { when: '2026', text: 'Berry dies on Aug 31, aged 92.', src: 'The Kid Should See This' },
-      ])], { by: 'research · web search', v: 1 }),
+        { when: '1934', text: 'Berry is born on Aug 5 in Kentucky and grows up on his father\'s farm.', src: 'Britannica (read). Birthplace given as Port Royal there; Wikipedia and the NYT obituary say Louisville (snippets).' },
+        { when: '1970', text: 'Think Little starts as an Earth Day speech, runs in blue-tail fly, a Kentucky underground paper, then the September 1970 Whole Earth Catalog.', src: 'Whole Earth Catalog Sep 1970, via archive.org (snippet)' },
+        { when: '1969?', text: 'The Berry Center page header says reprinted in the Whole Earth Catalog 1969. That is a year earlier than the Catalog issue itself claims, so treat 1969 as the outlier.', conflict: true, src: 'Berry Center (read, full essay text)' },
+        { when: '1972', text: 'Collected in A Continuous Harmony. Publisher pages that say first published 1972 mean the book, not the essay.', src: 'Penguin Random House (snippet)' },
+        { when: '2019', text: 'Reissued with A Native Hill as a short book.', src: 'Penguin (snippet)' },
+        { when: '2020', text: 'Mary Berry of the Berry Center talks through how to think little.', src: 'Everand podcast (snippet)' },
+        { when: '2026', text: 'Berry dies on Aug 31, aged 92, at home in Port Royal. Checked Dec 20, 2026: this one is real, not a curator invention.', src: 'Britannica (read)' },
+      ])], { by: 'research · checked Dec 20, 2026', v: 3 }),
 
       K.c.section('Keep reading', [K.c.sources([
         { title: 'Think Little, read by Nick Offerman', site: 'thekidshouldseethis.com', url: 'https://thekidshouldseethis.com/post/think-little-by-wendell-berry-read-by-nick-offerman', state: 'snippet' },
@@ -74,8 +76,10 @@ Kit.register({
         { title: 'Wendell Berry on Think Little, notes', site: 'mayasheth.github.io', url: 'https://mayasheth.github.io/2022/02/12/the-world-ending-fire', state: 'snippet' },
         { title: 'Wendell Berry: life on Earth', site: 'grist.org', url: 'https://grist.org/culture/wendell-berry-life-on-earth-legacy-essay/', state: 'snippet' },
         { title: 'Review of Berry collected essays (Scialabba)', site: 'thepointmag.com', url: 'https://thepointmag.com/?p=178751', state: 'snippet' },
-        { title: 'Your saved link: Think Little', site: 'berrycenter.org', url: 'https://berrycenter.org/2017/03/26/think-little-wendell-berry/', state: 'blocked', note: 'full text not read yet' },
-      ])], { by: 'research · web search', v: 1 }),
+        { title: 'Your saved link: Think Little (full essay)', site: 'berrycenter.org', url: 'https://berrycenter.org/2017/03/26/think-little-wendell-berry/', state: 'read', note: 'read Dec 20, 2026' },
+        { title: 'Wendell Berry biography', site: 'britannica.com', url: 'https://britannica.com/biography/Wendell-Berry', state: 'read', note: 'birth and death dates' },
+        { title: 'Whole Earth Catalog, September 1970 (full text)', site: 'archive.org', url: 'https://archive.org/stream/sim_whole-earth-catalog_whole-earth-catalog_1970-09/sim_whole-earth-catalog_whole-earth-catalog_1970-09_djvu.txt', state: 'snippet', note: 'Earth Day speech origin' },
+      ])], { by: 'research · checked Dec 20, 2026', v: 3 }),
     );
   },
 });

@@ -1,8 +1,9 @@
 /* Plan · Basement reset. Flavour: a floor plan on blueprint paper, zones that fill as tasks are ticked. */
 Kit.register({
   meta: {
-    id: 'basement-reset', title: 'Basement reset', category: 'plan', version: 1, status: 'proposed',
-    horizon: { kind: 'someday', value: 'Before the platform build' }, by: 'curator', item: '49fea3e0-b4dd-4997-8010-9f6aa31b46f4',
+    id: 'basement-reset', title: 'Basement reset', category: 'plan', version: 2, status: 'revised',
+    horizon: { kind: 'someday', value: 'Before the platform build' }, by: 'curator',
+    gist: 'Gym and storage reset in task order, zones filling as you tick. Platform questions at the end.', item: '49fea3e0-b4dd-4997-8010-9f6aa31b46f4',
     origin: 'Future › Work Optimization › Basement - gym & storage (9 notes and links, added Dec 16 to 17)',
     theme: { '--bg': '#E9EEF2', '--card': '#F6F9FB', '--ink': '#1B2A38', '--mute': '#51657A', '--line': '#C5D2DD', '--accent': '#C2552B', '--soft': '#D6E3EC', '--on': '#F6F9FB',
       '--serif': 'Fraunces, Georgia, serif', '--sans': '"DM Sans", system-ui, sans-serif' },
@@ -10,9 +11,9 @@ Kit.register({
   flavour: `
 .it-basement-reset{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px;background-position:-1px -1px}
 .it-basement-reset .plan{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.it-basement-reset .zone{min-height:64px;border:1.5px dashed var(--mute);border-radius:6px;padding:8px;font:600 12px/1.2 "DM Sans",sans-serif;display:flex;align-items:flex-end;transition:background .4s,border-color .4s,color .4s}
+.it-basement-reset .zone{min-height:50px;border:1.5px dashed var(--mute);border-radius:6px;padding:8px;font:600 12px/1.2 "DM Sans",sans-serif;display:flex;align-items:flex-end;transition:background .4s,border-color .4s,color .4s}
 .it-basement-reset .zone.on{background:var(--soft);border:1.5px solid var(--accent);color:var(--accent)}
-.it-basement-reset .row{display:flex;gap:12px;align-items:flex-start;min-height:48px;padding:10px 0;border-top:1px solid var(--line);text-align:left;width:100%;background:none;color:inherit;font:inherit}
+.it-basement-reset .row{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:8px 0;border-top:1px solid var(--line);text-align:left;width:100%;background:none;color:inherit;font:inherit}
 .it-basement-reset .row .box{flex:none;width:24px;height:24px;border:1.5px solid var(--mute);border-radius:5px;display:grid;place-items:center;margin-top:1px}
 .it-basement-reset .row.done .box{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .it-basement-reset .row.done .t{text-decoration:line-through;color:var(--mute)}
@@ -41,8 +42,8 @@ Kit.register({
 
       K.c.section('The floor', [
         h('div', { class: 'plan' }, ZONES.map((z, i) => h('div', { class: 'zone' + (zoneDone(z) ? ' on' : ''), style: { gridColumn: i < 2 ? 'span 3' : 'span 2' } }, z))),
-        h('div', { class: 'hint' }, 'A zone fills in when every task for it is ticked. Platform stays open until you build it.'),
-      ], { by: 'curator · from your notes', v: 1 }),
+        h('div', { class: 'hint' }, 'A zone fills in when every task for it is ticked. Platform stays open until you build it. If platform size or builder is already decided, answer the questions at the end and the next pass will build on that instead of the generic guides below.'),
+      ], { by: 'curator · from your notes', v: 2 }),
 
       K.c.section('Tasks, in the order I would do them', [
         h('div', {}, STEPS.map((s) => { const on = done.includes(s.id);

@@ -44,7 +44,8 @@
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   K.horizonText = (hz) => {
-    if (!hz || hz.kind === 'someday') return 'Someday';
+    if (!hz) return 'Someday';
+    if (hz.kind === 'someday') return hz.value || 'Someday';
     if (hz.kind === 'date') {
       const d = new Date(hz.value + 'T00:00:00'), n = K.daysTo(hz.value);
       const rel = n === 0 ? 'today' : n > 0 ? n + (n === 1 ? ' day' : ' days') : Math.abs(n) + 'd ago';
@@ -206,28 +207,28 @@
   const C = K.c;
   C.section = (title, kids, opt = {}) => h('section', { class: 'blk' + (opt.bare ? ' bare' : ''), style: opt.style },
     title ? h('div', { class: 'bh' }, h('h2', { class: 't' }, title),
-      h('button', { class: 'ib', style: { width: '40px', height: '40px' }, type: 'button', 'aria-label': 'Note on ' + title, onClick: () => K.ask(currentId, title) }, K.ico.note())) : null,
+      h('button', { class: 'ib', style: { width: '34px', height: '34px' }, type: 'button', 'aria-label': 'Note on ' + title, onClick: () => K.ask(currentId, title) }, K.ico.note())) : null,
     kids,
     opt.by ? h('div', { class: 'meta' }, h('b', {}, opt.by), opt.v ? 'v' + opt.v : null) : null);
   C.chips = (list) => h('div', { class: 'chips' }, list.map((x) => h('span', { class: 'chip' + (x.date ? ' date' : '') }, x.label || x)));
-  C.ring = (pct, { size = 96, stroke = 10, color = 'var(--accent)', track = 'var(--line)', label } = {}) => {
+  C.ring = (pct, { size = 72, stroke = 8, color = 'var(--accent)', track = 'var(--line)', label } = {}) => {
     const r = (size - stroke) / 2, c = 2 * Math.PI * r;
     return h('svg', { class: 'ring', viewBox: `0 0 ${size} ${size}`, role: 'img', 'aria-label': label || Math.round(pct * 100) + '%', style: { width: size + 'px', height: size + 'px' } },
       h('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: track, 'stroke-width': stroke }),
       h('circle', { cx: size / 2, cy: size / 2, r, fill: 'none', stroke: color, 'stroke-width': stroke, 'stroke-linecap': 'round',
         'stroke-dasharray': c, 'stroke-dashoffset': c * (1 - pct), transform: `rotate(-90 ${size / 2} ${size / 2})` }),
-      h('text', { x: size / 2, y: size / 2 + 6, 'text-anchor': 'middle', fill: 'var(--ink)', style: { font: '600 20px var(--sans)' } }, Math.round(pct * 100) + '%'));
+      h('text', { x: size / 2, y: size / 2 + 6, 'text-anchor': 'middle', fill: 'var(--ink)', style: { font: '600 16px var(--sans)' } }, Math.round(pct * 100) + '%'));
   };
   C.dayStrip = (startIso, endIso) => {
     const s = day0(startIso + 'T00:00:00'), e = day0(endIso + 'T00:00:00'), n = Math.max(1, Math.round((e - s) / DAY) + 1), today = day0(Date.now());
     const cells = [];
     for (let i = 0; i < n; i++) {
       const d = new Date(+s + i * DAY), past = d < today, isT = +d === +today;
-      cells.push(h('div', { style: { flex: 1, minWidth: 0, height: isT ? '44px' : '32px', alignSelf: 'flex-end', borderRadius: '8px', background: past ? 'var(--accent)' : isT ? 'var(--ink)' : 'var(--line)' }, title: DOW[d.getDay()] + ' ' + d.getDate() }));
+      cells.push(h('div', { style: { flex: 1, minWidth: 0, height: isT ? '34px' : '24px', alignSelf: 'flex-end', borderRadius: '8px', background: past ? 'var(--accent)' : isT ? 'var(--ink)' : 'var(--line)' }, title: DOW[d.getDay()] + ' ' + d.getDate() }));
     }
     const labels = [];
     for (let i = 0; i < n; i++) { const d = new Date(+s + i * DAY); labels.push(h('div', { class: 'hint', style: { flex: 1, textAlign: 'center', minWidth: 0 } }, DOW[d.getDay()][0] + d.getDate())); }
-    return h('div', { class: 'stack', style: { gap: '6px' } }, h('div', { style: { display: 'flex', gap: '4px', height: '48px', alignItems: 'flex-end' } }, cells), h('div', { style: { display: 'flex', gap: '4px' } }, labels));
+    return h('div', { class: 'stack', style: { gap: '6px' } }, h('div', { style: { display: 'flex', gap: '4px', height: '38px', alignItems: 'flex-end' } }, cells), h('div', { style: { display: 'flex', gap: '4px' } }, labels));
   };
   C.sources = (list) => h('div', {}, list.map((s) => {
     const inner = [h('b', {}, s.title), h('span', {}, s.site + (s.note ? ' · ' + s.note : ''))];
@@ -237,26 +238,31 @@
       : h('div', { class: 'li' }, h('div', { class: 'bh' }, inner[0], st), inner[1]);
   }));
   /* Open questions answered in the page (saved to this item's state, never into feedback). q: [{key, q, why?, options?}] */
-  C.questions = (id, list) => h('div', { class: 'stack', style: { gap: '18px' } }, list.map((q) => {
+  C.questions = (id, list) => h('div', { class: 'stack', style: { gap: '14px' } }, list.map((q) => {
     const ta = h('textarea', { class: 'qans', rows: '2', placeholder: 'Your answer', 'aria-label': q.q });
     ta.value = K.getState(id, 'q_' + q.key, '');
     ta.addEventListener('change', () => K.setState(id, 'q_' + q.key, ta.value));
-    return h('div', { class: 'stack', style: { gap: '8px' } }, h('p', { class: 'p', style: { fontWeight: '600', margin: 0 } }, q.q), q.why ? h('div', { class: 'hint' }, q.why) : null,
+    return h('div', { class: 'stack', style: { gap: '6px' } }, h('p', { class: 'p', style: { fontWeight: '600', margin: 0 } }, q.q), q.why ? h('div', { class: 'hint' }, q.why) : null,
       q.options ? C.options(id, 'q_' + q.key + '_opt', q.options, { multi: false }) : null, ta);
   }));
   /* A short read: one-sentence gist, then numbered takeaways. points: [{text, src}] */
-  C.takeaways = (gist, points) => h('div', { class: 'stack', style: { gap: '12px' } },
+  C.takeaways = (gist, points) => h('div', { class: 'stack', style: { gap: '8px' } },
     h('p', { class: 'lead', style: { margin: 0 } }, gist),
     h('div', {}, points.map((x, i) => h('div', { class: 'li', style: { flexDirection: 'row', gap: '12px', alignItems: 'baseline' } },
       h('span', { class: 'cut', style: { fontFamily: 'var(--serif)', fontWeight: '600', minWidth: '22px' } }, String(i + 1)),
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } }, h('b', {}, x.text), x.src ? h('span', {}, x.src) : null)))));
+  /* Real picture with caption + source link. img: {src, alt, cap, href, credit} */
+  C.fig = (img) => h('figure', { class: 'fig' },
+    h('img', { src: img.src, alt: img.alt || '', loading: 'lazy' }),
+    h('figcaption', { class: 'cap' }, img.cap || '', img.href ? [' ', h('a', { href: img.href, target: '_blank', rel: 'noopener' }, img.credit || 'Source')] : null));
+  C.figs = (list) => h('div', { class: 'figs' }, list.map((x) => C.fig(x)));
   C.pending = (text) => h('div', { class: 'pend' }, h('div', { class: 'sh' }), h('span', {}, text));
   C.slots = (labels, aspect) => h('div', { class: 'gal' }, labels.map((l, i) => h('div', { class: 'slot', 'data-picture-slot': '', style: { aspectRatio: aspect ? aspect[i % aspect.length] : '3 / 4' } }, l)));
   C.options = (id, key, opts, { multi = true } = {}) => {
     const cur = K.getState(id, key, []);
     return h('div', { class: 'qa' }, opts.map((o) => {
       const on = cur.includes(o);
-      return h('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), style: { minHeight: '44px' },
+      return h('button', { class: 'chip' + (on ? ' on' : ''), type: 'button', 'aria-pressed': String(on), style: { minHeight: '40px' },
         onClick: () => K.setState(id, key, multi ? (on ? cur.filter((x) => x !== o) : cur.concat(o)) : (on ? [] : [o])) }, o);
     }));
   };
@@ -274,17 +280,20 @@
     const kids = [];
     groups.forEach(([st, label]) => {
       const ids = K.order.filter((id) => K.status(id) === st && (!K.only || K.only.includes(id))); if (!ids.length) return;
-      kids.push(h('div', { class: 'eyebrow', style: { marginTop: '10px' } }, label + ' · ' + ids.length));
+      kids.push(h('div', { class: 'eyebrow', style: { marginTop: '6px' } }, label + ' · ' + ids.length));
       kids.push(h('div', { class: 'cards' }, ids.map((id) => {
         const m = K.items[id].meta, t = m.theme || {}, fresh = (seen[id] || 0) < m.version;
         return h('button', { class: 'card', type: 'button', style: { background: t['--bg'] || 'var(--card)', border: '1px solid ' + (t['--line'] || 'var(--line)'), color: t['--ink'] || 'var(--ink)', fontFamily: t['--sans'] }, onClick: () => { location.hash = 'doss-' + id; } },
-          h('div', { class: 'bh' }, h('span', { class: 'eyebrow', style: { color: t['--mute'] || 'var(--mute)' } }, CAT[m.category]), fresh ? h('span', { class: 'dot', style: { background: t['--accent'] } }) : null),
-          h('div', { class: 'ct', style: { fontFamily: t['--serif'] } }, m.title),
-          h('div', { class: 'chips' }, h('span', { class: 'chip', style: { borderColor: t['--line'] || 'var(--line)', color: t['--ink'] } }, K.horizonText(m.horizon)), h('span', { class: 'chip', style: { borderColor: t['--line'] || 'var(--line)', color: t['--ink'] } }, 'v' + m.version)));
+          h('div', { class: 'qrow' },
+            m.thumb ? h('img', { class: 'qthumb', src: m.thumb, alt: '', loading: 'lazy' }) : null,
+            h('div', { class: 'qmain' },
+              h('div', { class: 'bh' }, h('div', { class: 'ct', style: { fontFamily: t['--serif'] } }, m.title), fresh ? h('span', { class: 'dot', style: { background: t['--accent'] } }) : null),
+              m.gist ? h('div', { class: 'qgist', style: { color: t['--mute'] || 'var(--mute)' } }, m.gist) : null,
+              h('div', { class: 'qmeta', style: { color: t['--mute'] || 'var(--mute)' } }, CAT[m.category] + ' · ' + K.horizonText(m.horizon) + ' · v' + m.version))));
       })));
     });
     app().replaceChildren(h('div', { class: 'screen', style: theme(null) }, h('div', { class: 'wrap' },
-      h('div', { class: 'top' }, K.close ? h('button', { class: 'ib', type: 'button', 'aria-label': 'Close', onClick: () => K.close() }, K.ico.back()) : null, h('h1', { class: 't', style: { fontSize: '32px', margin: 0, flex: 1 } }, 'Future queue'),
+      h('div', { class: 'top' }, K.close ? h('button', { class: 'ib', type: 'button', 'aria-label': 'Close', onClick: () => K.close() }, K.ico.back()) : null, h('h1', { class: 't', style: { fontSize: '24px', margin: 0, flex: 1 } }, 'Future queue'),
         h('button', { class: 'ib', type: 'button', 'aria-label': 'How this works', onClick: openDirection }, K.ico.code())),
       h('div', { class: 'stack' }, kids),
       h('div', { class: 'dock' }, K.micBtn('Dictate feedback'), h('button', { class: 'btn pri', type: 'button', onClick: () => K.ask(null, null) }, 'Give feedback')))));

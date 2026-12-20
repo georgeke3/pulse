@@ -1,15 +1,16 @@
 /* Inspiration · Settei. Flavour: an animation model sheet. Night palette, registration marks, numbered cels, a tint dial. */
 Kit.register({
   meta: {
-    id: 'settei', title: 'Settei', category: 'inspiration', version: 2, status: 'proposed',
+    id: 'settei', title: 'Settei', category: 'inspiration', version: 3, status: 'revised',
     horizon: { kind: 'someday', value: 'Someday' }, by: 'curator',
+    gist: '19 saved model-sheet images, still unread. Display first; unblock reading them.',
     origin: 'Future › Settei (visual board, 19 saved images, no notes)',
     theme: { '--bg': '#1B1F2E', '--card': '#252B3F', '--ink': '#F1EBDD', '--mute': '#C3B89F', '--line': '#3A4260', '--accent': '#E0A67E', '--soft': '#2F3752', '--on': '#1B1F2E',
       '--serif': '"Shippori Mincho", Georgia, serif', '--sans': '"Zen Kaku Gothic New", system-ui, sans-serif' },
   },
   flavour: `
 .it-settei{color-scheme:dark;position:relative}
-.it-settei .glyph{position:absolute;right:6px;top:96px;font:800 120px/1 "Shippori Mincho",serif;color:var(--soft);pointer-events:none;user-select:none;letter-spacing:-.05em}
+.it-settei .glyph{position:absolute;right:6px;top:72px;font:800 84px/1 "Shippori Mincho",serif;color:var(--soft);pointer-events:none;user-select:none;letter-spacing:-.05em}
 .it-settei .blk{border:1px solid var(--line);background:var(--card);position:relative}
 .it-settei .blk::before,.it-settei .blk::after{content:"";position:absolute;width:14px;height:14px;border:1.5px solid var(--accent);opacity:.8}
 .it-settei .blk::before{left:-1px;top:-1px;border-right:0;border-bottom:0;border-top-left-radius:20px}
@@ -18,7 +19,7 @@ Kit.register({
 .it-settei .slot::after{content:"";position:absolute;inset:8px;border:1px dashed var(--line);border-radius:8px;pointer-events:none}
 .it-settei .cut{font:500 12px "DM Mono",monospace;color:var(--accent);letter-spacing:.1em;min-width:34px}
 .it-settei .dial{display:flex;gap:8px}
-.it-settei .dial button{flex:1;min-height:56px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.it-settei .dial button{flex:1;min-height:46px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .it-settei .dial button[aria-pressed=true]{border-color:var(--accent)}
 .it-settei .dial i{width:26px;height:12px;border-radius:6px;display:block}
 .it-settei .btn.pri{background:var(--accent);color:var(--on);border-color:var(--accent)}
@@ -38,7 +39,7 @@ Kit.register({
       h('div', { class: 'glyph', 'aria-hidden': 'true' }, '設定'),
       h('div', { class: 'stack', style: { gap: '10px', paddingTop: '8px', position: 'relative' } },
         h('div', { class: 'eyebrow' }, 'Inspiration · 19 saved images, unread'),
-        h('h1', { class: 't', style: { fontSize: '56px', fontWeight: 800 } }, m.title),
+        h('h1', { class: 't', style: { fontSize: '34px', fontWeight: 800 } }, m.title),
         K.c.chips(['Visuals', 'No dates'])),
 
       K.c.section('What I can and cannot see', [
