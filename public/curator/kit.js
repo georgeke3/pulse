@@ -102,6 +102,7 @@
     window.addEventListener('message', (e) => {
       const m = e.data; if (e.source !== window.parent || !m || !m.kit) return;
       if (m.rows) { rows = m.rows; regs.forEach((r) => r.fire()); }
+      if (m.show) { K.only = m.show.only && m.show.only.length ? m.show.only : null; K.focused = !!m.show.focus; const hh = m.show.focus ? 'doss-' + m.show.focus : ''; closeSheet(); if (location.hash.replace('#', '') !== hh) location.hash = hh; else render(); }
       if (m.dict && dictH[m.dict.type]) dictH[m.dict.type]({ text: m.dict.text, state: m.dict.state });
     });
     const docs = (path) => Object.entries(rows).filter(([p]) => p.startsWith(path + '/') && !p.slice(path.length + 1).includes('/')).map(([p, d]) => ({ id: p.slice(path.length + 1), data: () => d }));
@@ -272,7 +273,7 @@
     const seen = LS.get(seenKey, {}), groups = [['proposed', 'New'], ['revised', 'Updated'], ['changing', 'Changing'], ['kept', 'Kept'], ['declined', 'Passed']];
     const kids = [];
     groups.forEach(([st, label]) => {
-      const ids = K.order.filter((id) => K.status(id) === st); if (!ids.length) return;
+      const ids = K.order.filter((id) => K.status(id) === st && (!K.only || K.only.includes(id))); if (!ids.length) return;
       kids.push(h('div', { class: 'eyebrow', style: { marginTop: '10px' } }, label + ' · ' + ids.length));
       kids.push(h('div', { class: 'cards' }, ids.map((id) => {
         const m = K.items[id].meta, t = m.theme || {}, fresh = (seen[id] || 0) < m.version;

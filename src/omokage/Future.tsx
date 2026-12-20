@@ -296,7 +296,7 @@ export const Future = () => {
   const [pageId, setPageId] = useNavState<string | null>('future.page', null);
   const [sheetId, setSheetId] = useNavState<string | null>('future.sheet', null);
   const [moving, setMoving] = useNavState<string[] | null>('future.move', null);
-  const [curated, setCurated] = useNavState<boolean | string>('future.curated', false);
+  const [curated, setCurated] = useNavState<boolean | string | string[]>('future.curated', false);
   const [catView, setCatView] = useNavState<Cat | 'unsorted' | null>('future.cat', null);
   const [boardF, setBoardF] = useState<string | null>(null);
   useEffect(() => { setBoardF(null); }, [catView]);
@@ -320,6 +320,9 @@ export const Future = () => {
   navLabels.set(INBOX, 'Inbox');
   useUnfurl(mine, (id, meta) => update(id, { meta }));
   const kids = (id: string) => mine.filter(i => parentOf(i) === id);
+  /** curated pages whose source is this capsule or anything inside it */
+  const pagesIn = (id: string): string[] => { const out: string[] = []; const seen = new Set<string>(); const walk = (x: string) => { if (seen.has(x)) return; seen.add(x); const p = cur.map.get(x); if (p) out.push(p); kids(x).forEach(k => walk(k.id)); }; walk(id); return out; };
+  const openPages = (ids: string[]) => setCurated(ids.length === 1 ? ids[0] : ids);
   const exists = here === ROOT || here === INBOX || here === TRASH || (byId.has(here) && !hidden.has(here) && byId.get(here)!.board !== TRASH);
   useEffect(() => { if (!exists) setBoard(null, 'replace'); }, [exists]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -389,7 +392,7 @@ export const Future = () => {
   const photoItems = mine.filter(i => imgsOf(i).length);
 
   const openItem = (id: string) => { const i = byId.get(id); if (!i) return; setCurated(false); if (isCapsule(i)) setBoard(id); else setPageId(id); };
-  if (curated) return <Curated focus={typeof curated === 'string' ? curated : undefined} onClose={() => setCurated(false)} onOpenItem={openItem} />;
+  if (curated) return <Curated focus={typeof curated === 'string' ? curated : undefined} only={Array.isArray(curated) ? curated : undefined} onClose={() => setCurated(false)} onOpenItem={openItem} />;
 
   if (allPhotos) {
     const shots = shotsOf(photoItems);
@@ -444,7 +447,6 @@ export const Future = () => {
   const titleOf = (i: Item) => (i.title || gistOf(i)).split('\n')[0];
   const inCat = (k: Cat) => mine.filter(i => catOf(i) === k);
   const unsorted = kids(ROOT).filter(i => isCapsule(i) && !catOf(i));
-  const curMap = cur.map;
   const todayS = todayStr();
   if (here === ROOT && !catView) {
     const inboxN = kids(INBOX).length;
@@ -506,7 +508,7 @@ export const Future = () => {
         </div>}
         <div ref={keepScroll(`future:cat:${catView}`)} className="scroll grow" style={{ position: 'relative', margin: '0 -24px -12px', padding: '6px 24px 104px', WebkitMaskImage: FADE, maskImage: FADE }}>
           {rows.length === 0 && <div className="it mute" style={{ textAlign: 'center', marginTop: 48, fontSize: 15 }}>{unsortedView ? 'Everything has a category.' : 'Nothing here yet. Open an artifact or capsule and choose a category.'}</div>}
-          {rows.map(i => { const w = typeof i.meta?.when === 'string' ? String(i.meta.when) : '', cid = curMap.get(i.id), par = parentOf(i);
+          {rows.map(i => { const w = typeof i.meta?.when === 'string' ? String(i.meta.when) : '', cids = pagesIn(i.id), par = parentOf(i);
             return (
               <div key={i.id} style={{ display: 'flex', alignItems: 'stretch', gap: 8, marginBottom: 8 }}>
                 <button className="press" onClick={() => { haptic(6); if (isCapsule(i)) setBoard(i.id); else setPageId(i.id); }} style={{ flex: 1, minWidth: 0, textAlign: 'left', padding: '13px 14px', borderRadius: 14, background: 'rgba(255,255,255,.78)', boxShadow: '0 0 0 1px rgba(43,50,71,.07)', display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -515,7 +517,7 @@ export const Future = () => {
                 </button>
                 {unsortedView
                   ? <CatChip v={null} set={c => update(i.id, { meta: { ...(i.meta ?? {}), cat: c ?? undefined } })} />
-                  : cid ? <button className="chip press" onClick={() => { haptic(6); setCurated(cid); }} style={{ height: 'auto', alignSelf: 'stretch', padding: '0 12px', flex: 'none' }}>Curated</button> : null}
+                  : cids.length ? <button className="chip press" onClick={() => { haptic(6); openPages(cids); }} style={{ height: 'auto', alignSelf: 'stretch', padding: '0 12px', flex: 'none' }}>Curated</button> : null}
               </div>); })}
         </div>
         <div style={{ position: 'absolute', left: 24, right: 24, bottom: 12, zIndex: 2 }}>
@@ -582,6 +584,7 @@ export const Future = () => {
         </div>
         {here === ROOT && photoItems.length > 0 && !sel && <button className="chip press" style={{ height: 32 }} onClick={() => setAllPhotos(true)}>Photos · {photoItems.reduce((n, i) => n + imgsOf(i).length, 0)}</button>}
         {here === INBOX && !sel && list.some(i => !isCapsule(i)) && <button className="chip on press" style={{ height: 32, padding: '0 14px' }} onClick={() => setPageId(list.find(i => !isCapsule(i))!.id)}>Sort</button>}
+        {here !== ROOT && here !== INBOX && here !== TRASH && !sel && pagesIn(here).length > 0 && <button className="chip press" style={{ height: 32 }} onClick={() => { haptic(6); openPages(pagesIn(here)); }}>Curated{pagesIn(here).length > 1 ? ` · ${pagesIn(here).length}` : ''}</button>}
         {here !== ROOT && here !== INBOX && here !== TRASH && !sel && byId.get(here) && <CatChip v={catOf(byId.get(here)!)} set={c => { const x = byId.get(here)!; update(here, { meta: { ...(x.meta ?? {}), cat: c ?? undefined } }); }} />}
         {here !== ROOT && here !== INBOX && here !== TRASH && !sel && byId.get(here) && <WhenChip v={String(byId.get(here)!.meta?.when ?? '')} set={v => { const c = byId.get(here)!; update(here, { meta: { ...(c.meta ?? {}), when: v || undefined } }); }} />}
         {list.length > 0 && <button className="press caps" style={{ padding: '6px 0' }} onClick={() => setSel(sel ? null : new Set())}>{sel ? 'done' : 'select'}</button>}

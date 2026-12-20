@@ -7,6 +7,19 @@ import { stopDictation } from './dictation';
 import { Mic } from './Mic';
 
 type Rows = Record<string, unknown>;
+
+/** One frame for the whole session, created early and only shown or hidden, so opening Curated has nothing left to load. */
+let shared: HTMLIFrameElement | null = null;
+const frameEl = () => {
+  if (!shared || !shared.isConnected) {
+    shared = document.createElement('iframe');
+    shared.title = 'Curated'; shared.src = '/curator/index.html?host=1'; shared.allow = 'microphone';
+    Object.assign(shared.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', border: '0', zIndex: '100000', background: '#F4EFE6', visibility: 'hidden', pointerEvents: 'none' });
+    document.body.appendChild(shared);
+  }
+  return shared;
+};
+export const preloadCurated = () => { frameEl(); };
 interface Entry { id: string; title: string; category: string; version: number; item?: string }
 
 const load = async (): Promise<Rows> => {
@@ -23,6 +36,7 @@ export const useCuratedCount = () => {
     let dead = false;
     (async () => {
       try {
+        preloadCurated();
         const list = (await (await fetch('/curator/manifest.json', { cache: 'no-store' })).json()) as Entry[];
         const rows = await load();
         if (dead) return;
@@ -35,15 +49,17 @@ export const useCuratedCount = () => {
   return { n, has, map };
 };
 
-export const Curated = ({ onClose, focus, onOpenItem }: { onClose: () => void; focus?: string; onOpenItem?: (id: string) => void }) => {
+export const Curated = ({ onClose, focus, only, onOpenItem }: { onClose: () => void; focus?: string; only?: string[]; onOpenItem?: (id: string) => void }) => {
   const s = useCloudSession();
   const uid = s?.user.id;
-  const frame = useRef<HTMLIFrameElement>(null);
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const onlyKey = (only ?? []).join(',');
   const rows = useRef<Rows>({});
   const last = useRef('');
   const [mics, setMics] = useState<{ x: number; y: number; w: number }[]>([]);
 
   const post = useCallback((m: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ kit: 1, ...m }, location.origin), []);
+  const show = useCallback(() => post({ show: { focus: focus ?? null, only: onlyKey ? onlyKey.split(',') : null } }), [post, focus, onlyKey]);
   const push = useCallback(async () => {
     try { const r = await load(); const j = JSON.stringify(r); if (j !== last.current) { last.current = j; rows.current = r; post({ rows: r }); } } catch { /* retry on the next tick */ }
   }, [post]);
@@ -52,7 +68,7 @@ export const Curated = ({ onClose, focus, onOpenItem }: { onClose: () => void; f
     const onMsg = (e: MessageEvent) => {
       const m = e.data as { kit?: number; op?: string; path?: string; data?: unknown } | null;
       if (!m || m.kit !== 1 || e.source !== frame.current?.contentWindow) return;
-      if (m.op === 'list') void push();
+      if (m.op === 'list') { void push(); show(); }
       else if (m.op === 'close') onClose();
       else if (m.op === 'open' && typeof (m as { item?: unknown }).item === 'string') onOpenItem?.((m as unknown as { item: string }).item);
       else if (m.op === 'set' && cloud && uid && m.path) {
@@ -64,10 +80,16 @@ export const Curated = ({ onClose, focus, onOpenItem }: { onClose: () => void; f
     window.addEventListener('message', onMsg);
     const t = setInterval(() => { if (!document.hidden) void push(); }, 8000);
     return () => { window.removeEventListener('message', onMsg); clearInterval(t); stopDictation(); };
-  }, [uid, push, onClose, onOpenItem]);
+  }, [uid, push, show, onClose, onOpenItem]);
+
+  useEffect(() => {
+    const f = frameEl(); frame.current = f;
+    f.style.visibility = 'visible'; f.style.pointerEvents = 'auto';
+    show(); void push();
+    return () => { f.style.visibility = 'hidden'; f.style.pointerEvents = 'none'; };
+  }, [show, push]);
 
   return createPortal(<>
-    <iframe ref={frame} title="Curated" src={`/curator/index.html?host=1${focus ? `#doss-${focus}` : ''}`} allow="microphone" style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', border: 0, zIndex: 100000, background: '#F4EFE6' }} />
     {mics.slice(0, 1).map(r => <div key="mic" className="omk" style={{ position: 'fixed', left: r.x, top: r.y, zIndex: 100001, height: 'auto', width: 'auto', overflow: 'visible', background: 'none' }}><Mic flip size={r.w} onText={t => post({ dict: { type: 'final', text: t } })} /></div>)}
   </>, document.body);
 };

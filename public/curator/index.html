@@ -16,9 +16,9 @@
 <script>
 /* Items are listed in manifest.json and load in that order. To add an item: write items/<id>.js and add it to the manifest. */
 fetch('manifest.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (list) {
-  return list.reduce(function (p, it) {
-    return p.then(function () { return new Promise(function (ok) { var s = document.createElement('script'); s.src = 'items/' + it.id + '.js?v=' + it.version; s.onload = ok; s.onerror = ok; document.body.append(s); }); });
-  }, Promise.resolve());
+  return Promise.all(list.map(function (it) {
+    return new Promise(function (ok) { var s = document.createElement('script'); s.async = false; s.src = 'items/' + it.id + '.js?v=' + it.version; s.onload = ok; s.onerror = ok; document.body.append(s); });
+  }));
 }).then(function () { Kit.boot(); });
 </script>
 </body>
