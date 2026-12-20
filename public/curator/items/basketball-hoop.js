@@ -1,9 +1,9 @@
 /* Want · Basketball hoop. Flavour: a hang tag on kraft stock, a price pad that sets what you see in store against what others charge. */
 Kit.register({
   meta: {
-    id: 'basketball-hoop', title: 'Basketball hoop', category: 'want', version: 1, status: 'proposed',
+    id: 'basketball-hoop', title: 'Basketball hoop', category: 'want', version: 2, status: 'proposed',
     horizon: { kind: 'someday', value: 'Someday' }, by: 'curator', item: '30c7d530-7977-4c38-a204-487a35744569',
-    origin: 'Future › Inbox (costco.ca link: Lifetime Powerlift 54")',
+    origin: 'Future › Inbox (costco.ca link: Lifetime Powerlift 54"); now in the Vert capsule with a voice note about the backyard',
     theme: { '--bg': '#EFE6D3', '--card': '#F8F2E4', '--ink': '#2A2418', '--mute': '#6B604B', '--line': '#D3C6A8', '--accent': '#B4452B', '--soft': '#E4D8BC', '--on': '#F8F2E4',
       '--serif': 'Lora, Georgia, serif', '--sans': 'Inter, system-ui, sans-serif' },
   },
@@ -48,6 +48,16 @@ Kit.register({
         h('h1', { class: 't' }, m.title),
         h('div', { class: 'tag' }, 'Lifetime Powerlift 54" · model 91156')),
 
+      K.c.section('Your note, and what I found', [
+        K.c.takeaways('You want this for low-rim jump sessions in the backyard, around 9\'9" to 9\'10", ideally $300 to $400 on a spring sale, and you are in no rush.', [
+          { text: 'Rim height is not the problem. Lifetime Powerlift systems adjust from 7.5 to 10 ft in infinite steps, so 9\'9" is a setting, not a special rim.', src: 'Lifetime and retailer pages, snippets' },
+          { text: 'Price is the real gap. The 54" models I found in Canada start near $770; US listings for the same family run from about $420 to $530 USD. $300 to $400 CAD likely means a smaller backboard or a good sale.', src: 'retailer pages, snippets' },
+          { text: 'My read: the ground matters more than the hoop. A slope and a rug in the landing zone are what make or break proper sessions, so solve that before buying. Waiting through winter costs you nothing.', src: 'curator · suggestion' },
+        ]),
+      ], { by: 'curator · your voice note, web search', v: 2 }),
+
+      K.c.section('Backyard check', [K.c.options(id, 'yard', ['Ground is level where it would go', 'Rug and clutter moved out of the landing zone', 'Clear space on every side to land', 'Base can be filled and stay put'], { multi: true })], { by: 'curator · suggestion', v: 2 }),
+
       K.c.section('The one you saved', [
         h('div', { class: 'tag-card' },
           h('div', { class: 'model' }, 'Costco item 1600442 · model 91156'),
@@ -74,12 +84,13 @@ Kit.register({
       ], { by: 'curator · suggestion', v: 1 }),
 
       K.c.section('Open questions', [K.c.questions(id, [
-        { key: 'where', q: 'Where would it go?', options: ['Driveway', 'Backyard pad', 'Indoors', 'Not sure'] },
-        { key: 'budget', q: 'What would you be happy paying?', why: 'Sets which of these are worth watching.' },
+        { key: 'where', q: 'Is the backyard still the plan, and can the slope be dealt with?', options: ['Backyard, level it', 'Backyard as is', 'Driveway', 'Not sure'] },
+        { key: 'budget', q: 'Is $300 to $400 firm, or would you go higher for the right hoop?', why: 'Sets which of these are worth watching.' },
         { key: 'deal', q: 'Want me to watch for a deal, or just compare?', options: ['Watch for deals', 'Compare only'] },
       ])], { by: 'curator', v: 1 }),
 
       K.c.section('Keep reading', [K.c.sources([
+        { title: 'Lifetime adjustable in-ground 54", 7.5 to 10 ft Power Lift', site: 'target.com', url: 'https://target.com/p/lifetime-adjustable-in-ground-54-34-basketball-hoop/-/A-90000074', state: 'snippet' },
         { title: 'Lifetime Powerlift 54" Basketball System', site: 'costco.ca', url: 'https://www.costco.ca/p/-/lifetime-powerlift-54-basketball-system/100830034', state: 'snippet' },
         { title: 'Lifetime Powerlift 54", same model 91156', site: 'bestbuy.ca', url: 'https://www.bestbuy.ca/en-CA/product/lifetime-powerlift-54-basketball-system/20194634', state: 'snippet' },
         { title: 'Spalding Momentous EZ Assembly 54"', site: 'canadiantire.ca', url: 'https://www.canadiantire.ca/en/pdp/spalding-momentous-ez-assembly-acrylic-portable-basketball-system-54-in-1841180p.html', state: 'snippet' },
