@@ -10,6 +10,8 @@ import { imgsOf, useItems } from './items';
 import type { ImgRef } from './images';
 import { Sym } from './Sym';
 import { Typing } from './Typing';
+import { useDayTodos } from './dayTodos';
+import { TodayList } from './TodayList';
 import { useNavState } from './nav';
 import { GOLD, INK, INK2, SKY, ago, dayNow, dstr, fromDstr, getCutoff, todayStr } from './skins';
 
@@ -55,6 +57,8 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
   const { state } = useApp();
   const { items, add, update, remove } = useItems();
   const [edit, setEdit] = useNavState<string | 'new' | null>('present.dump', null);
+  const [showToday, setShowToday] = useNavState<boolean>('present.today', false, 'replace');
+  const todo = useDayTodos();
   const [about, setAbout] = useState<About>({ from: todayStr() });
   const [picked, setPicked] = useState(false);
   const [burst, setBurst] = useState({ k: 0, n: 0 });
@@ -86,9 +90,15 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
         </button>
       )}
 
+      <div style={{ display: 'flex', gap: 22, alignItems: 'baseline', padding: '0 0 8px' }}>
+        <button className="it press" onClick={() => { haptic(4); setShowToday(false); }} style={{ fontSize: 18, color: showToday ? INK2 : INK, opacity: showToday ? .7 : 1 }}>Dump</button>
+        <button className="it press" onClick={() => { haptic(4); setShowToday(true); }} style={{ fontSize: 18, color: showToday ? INK : INK2, opacity: showToday ? 1 : .7 }}>Today{todo.open.length > 0 ? ` · ${todo.open.length}` : ''}</button>
+      </div>
+
       <div className="scroll grow" style={{ margin: '0 -24px', padding: '0 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 64px), transparent)' }}>
-        {recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
-        {recent.map((i, n) => {
+        {showToday && <TodayList open={todo.open} done={todo.done} upcoming={todo.upcoming} toggle={todo.toggle} pull={todo.pull} />}
+        {!showToday && recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
+        {!showToday && recent.map((i, n) => {
           const when = ago(dstr(new Date(i.at))), prev = n > 0 ? ago(dstr(new Date(recent[n - 1].at))) : null, next = recent[n + 1] ? ago(dstr(new Date(recent[n + 1].at))) : null;
           const body = i.body.trim(), cut = body.search(/(?<=[.!?])\s|\n/), head = cut > 0 && cut <= 90 ? body.slice(0, cut) : body.length > 90 ? body.slice(0, body.lastIndexOf(' ', 90) > 20 ? body.lastIndexOf(' ', 90) : 90) : body;
           const rest = body.slice(head.length).trim();
