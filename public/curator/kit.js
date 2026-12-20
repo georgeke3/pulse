@@ -207,6 +207,7 @@
   const C = K.c;
   C.section = (title, kids, opt = {}) => h('section', { class: 'blk' + (opt.bare ? ' bare' : ''), style: opt.style },
     title ? h('div', { class: 'bh' }, h('h2', { class: 't' }, title),
+      currentId && K.items[currentId] && K.items[currentId].meta.feedback === false ? null :
       h('button', { class: 'ib', style: { width: '34px', height: '34px' }, type: 'button', 'aria-label': 'Note on ' + title, onClick: () => K.ask(currentId, title) }, K.ico.note())) : null,
     kids,
     opt.by ? h('div', { class: 'meta' }, h('b', {}, opt.by), opt.v ? 'v' + opt.v : null) : null);
@@ -311,8 +312,8 @@
     app().replaceChildren(h('div', { class: 'screen it-' + id, style: theme(id) + ';font-family:' + (m.theme['--sans'] || 'var(--sans)') }, h('div', { class: 'wrap' },
       h('div', { class: 'top' }, h('button', { class: 'ib', type: 'button', 'aria-label': 'Back to queue', onClick: () => { if (K.focused && K.close) K.close(); else location.hash = ''; } }, K.ico.back()),
         h('div', { class: 'chips' }, HOST && m.item && K.bridge ? h('button', { class: 'chip', type: 'button', onClick: () => K.bridge.open(m.item) }, 'Open source') : null, h('span', { class: 'chip' }, 'v' + m.version), h('span', { class: 'chip' + (st === 'changing' ? ' on' : '') }, { proposed: 'New', revised: 'Updated', changing: 'Changing', kept: 'Kept', declined: 'Passed' }[st]))),
-      body, notes,
-      h('div', { class: 'dock' }, K.micBtn('Dictate feedback'),
+      body, m.feedback === false && !fbs.length ? null : notes,
+      m.feedback === false ? null : h('div', { class: 'dock' }, K.micBtn('Dictate feedback'),
         h('button', { class: 'btn pri', type: 'button', onClick: () => { addFeedback(id, { decision: 'keep', text: '' }); K.toast('Kept', { label: 'Add a note', fn: () => K.ask(id, null, 'keep') }); } }, 'Keep'),
         h('button', { class: 'btn', type: 'button', onClick: () => K.ask(id, null, 'change') }, 'Change…'),
         h('button', { class: 'btn sub', type: 'button', onClick: () => { addFeedback(id, { decision: 'no', text: '' }); K.toast('Passed', { label: 'Say why', fn: () => K.ask(id, null, 'no') }); } }, 'No')))));
