@@ -88,12 +88,27 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
 
       <div className="scroll grow" style={{ margin: '0 -24px', padding: '0 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 64px), transparent)' }}>
         {recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
-        {recent.map(i => (
-          <button key={i.id} className="press" onClick={() => { haptic(6); setEdit(i.id); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px 0', borderBottom: '1px solid rgba(43,50,71,.07)' }}>
-            <span style={{ fontSize: 11.5, color: INK2 }}>{ago(dstr(new Date(i.at))) === 'today' ? new Date(i.at).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }) : ago(dstr(new Date(i.at)))}{(i.day !== dstr(new Date(Date.parse(i.at) - getCutoff() * 36e5)) || i.meta?.to) ? ` · about ${aboutWords({ from: i.day, to: i.meta?.to as string | undefined })}` : ''}</span>
-            <span className="it" style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 16, lineHeight: 1.4, color: INK, marginTop: 2 }}>{i.body}</span>
-          </button>
-        ))}
+        {recent.map((i, n) => {
+          const when = ago(dstr(new Date(i.at))), prev = n > 0 ? ago(dstr(new Date(recent[n - 1].at))) : null, next = recent[n + 1] ? ago(dstr(new Date(recent[n + 1].at))) : null;
+          const body = i.body.trim(), cut = body.search(/(?<=[.!?])\s|\n/), head = cut > 0 && cut <= 90 ? body.slice(0, cut) : body.length > 90 ? body.slice(0, body.lastIndexOf(' ', 90) > 20 ? body.lastIndexOf(' ', 90) : 90) : body;
+          const rest = body.slice(head.length).trim();
+          const about = (i.day !== dstr(new Date(Date.parse(i.at) - getCutoff() * 36e5)) || i.meta?.to) ? aboutWords({ from: i.day, to: i.meta?.to as string | undefined }) : '';
+          return (
+            <div key={i.id}>
+              {when !== prev && <div style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: INK2, margin: n ? '14px 0 8px' : '0 0 8px' }}>{when}</div>}
+              <button className="press" onClick={() => { haptic(6); setEdit(i.id); }} style={{ display: 'grid', gridTemplateColumns: '54px 14px 1fr', gap: '0 8px', width: '100%', textAlign: 'left', paddingBottom: 16, position: 'relative' }}>
+                <span style={{ fontSize: 11.5, color: INK2, textAlign: 'right', paddingTop: 3 }}>{new Date(i.at).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()}</span>
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: GOLD, margin: '6px 0 0 2px', boxShadow: '0 0 0 4px rgba(200,161,90,.18)' }} />
+                {next === when && <span aria-hidden="true" style={{ position: 'absolute', left: 62, top: 20, bottom: -2, width: 1, background: 'rgba(43,50,71,.12)' }} />}
+                <span style={{ minWidth: 0 }}>
+                  <span className="it" style={{ display: 'block', fontSize: 16, lineHeight: 1.35, fontWeight: 500, color: INK }}>{head || (imgsOf(i).length ? 'Photo' : '')}</span>
+                  {rest && <span className="it" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 14, lineHeight: 1.4, color: INK2, marginTop: 2 }}>{rest}</span>}
+                  {about && <span style={{ display: 'block', fontSize: 11, color: INK2, marginTop: 3 }}>about {about}</span>}
+                </span>
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '14px 0 6px' }}>
