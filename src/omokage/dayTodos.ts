@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cloud, useCloudSession } from '../cloudClient';
 import { todayStr } from './skins';
 
-export interface DayTodo { id: string; title: string; kind: 'today' | 'daily' | 'upcoming'; on_day: string | null; done_on: string | null; done_days: string[]; due_day: string | null; created_at: string }
+export interface DayTodo { id: string; title: string; kind: 'today' | 'daily' | 'upcoming'; on_day: string | null; done_on: string | null; done_days: string[]; due_day: string | null; weekday?: number | null; created_at: string }
 export interface Row extends DayTodo { done: boolean; from: string | null }
 
 const KEY = 'omokage_daytodos_v1';
@@ -16,7 +16,8 @@ const load = (): DayTodo[] => { try { return JSON.parse(localStorage.getItem(KEY
 /** Sort the rows into what is on today's list (open first, carried-over ones leading, done ones last) and what is still upcoming. */
 export const plan = (rows: DayTodo[], today: string) => {
   const isDone = (r: DayTodo) => (r.kind === 'daily' ? r.done_days.includes(today) : r.done_on === today);
-  const onToday = rows.filter(r => r.kind === 'daily'
+  const dow = new Date(today + 'T12:00:00').getDay();
+  const onToday = rows.filter(r => (r.kind === 'daily' && (r.weekday == null || r.weekday === dow))
     || (r.kind === 'today' && (!r.done_on || r.done_on === today))
     || (r.kind === 'upcoming' && !!r.on_day && r.on_day <= today && (!r.done_on || r.done_on === today)));
   const list: Row[] = onToday.map(r => ({ ...r, done: isDone(r), from: r.kind !== 'daily' && r.on_day && r.on_day < today ? r.on_day : null }));
@@ -39,7 +40,7 @@ export const useDayTodos = () => {
     let dead = false;
     const run = async () => {
       try {
-        const r = (await cl.request('GET', 'omokage_todos', { query: { select: 'id,title,kind,on_day,done_on,done_days,due_day,created_at', voided_at: 'is.null', limit: '500' } })) as DayTodo[] | null;
+        const r = (await cl.request('GET', 'omokage_todos', { query: { select: 'id,title,kind,on_day,done_on,done_days,due_day,weekday,created_at', voided_at: 'is.null', limit: '500' } })) as DayTodo[] | null;
         if (!dead && r) setRows(r.map(x => ({ ...x, done_days: x.done_days ?? [], due_day: x.due_day ?? null })));
       } catch (e) { console.error('daytodos sync', e); }
     };
