@@ -96,7 +96,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
       </div>
 
       <div className="scroll grow" style={{ margin: '0 -24px', padding: '0 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 64px), transparent)' }}>
-        {showToday && <TodayList open={todo.open} done={todo.done} upcoming={todo.upcoming} toggle={todo.toggle} pull={todo.pull} />}
+        {showToday && <TodayList todo={todo} />}
         {!showToday && recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
         {!showToday && recent.map((i, n) => {
           const when = ago(dstr(new Date(i.at))), prev = n > 0 ? ago(dstr(new Date(recent[n - 1].at))) : null, next = recent[n + 1] ? ago(dstr(new Date(recent[n + 1].at))) : null;

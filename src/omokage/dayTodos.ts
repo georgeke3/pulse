@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cloud, useCloudSession } from '../cloudClient';
 import { todayStr } from './skins';
 
-export interface DayTodo { id: string; title: string; kind: 'today' | 'daily' | 'upcoming'; on_day: string | null; done_on: string | null; done_days: string[]; created_at: string }
+export interface DayTodo { id: string; title: string; kind: 'today' | 'daily' | 'upcoming'; on_day: string | null; done_on: string | null; done_days: string[]; due_day: string | null; created_at: string }
 export interface Row extends DayTodo { done: boolean; from: string | null }
 
 const KEY = 'omokage_daytodos_v1';
@@ -39,8 +39,8 @@ export const useDayTodos = () => {
     let dead = false;
     const run = async () => {
       try {
-        const r = (await cl.request('GET', 'omokage_todos', { query: { select: 'id,title,kind,on_day,done_on,done_days,created_at', voided_at: 'is.null', limit: '500' } })) as DayTodo[] | null;
-        if (!dead && r) setRows(r.map(x => ({ ...x, done_days: x.done_days ?? [] })));
+        const r = (await cl.request('GET', 'omokage_todos', { query: { select: 'id,title,kind,on_day,done_on,done_days,due_day,created_at', voided_at: 'is.null', limit: '500' } })) as DayTodo[] | null;
+        if (!dead && r) setRows(r.map(x => ({ ...x, done_days: x.done_days ?? [], due_day: x.due_day ?? null })));
       } catch (e) { console.error('daytodos sync', e); }
     };
     void run();
@@ -63,10 +63,38 @@ export const useDayTodos = () => {
   }, [save]);
   const pull = useCallback((id: string) => {
     const r = ref.current.find(x => x.id === id); if (!r) return;
-    save({ ...r, kind: 'today', on_day: todayStr() });
+    save({ ...r, kind: 'today', due_day: r.kind === 'upcoming' ? r.on_day : r.due_day, on_day: todayStr() });
   }, [save]);
+  /** Back to upcoming: on the day it was scheduled for if it had one, else on `day` (or no day). */
+  const unpull = useCallback((id: string, day?: string | null) => {
+    const r = ref.current.find(x => x.id === id); if (!r) return;
+    save({ ...r, kind: 'upcoming', on_day: day !== undefined ? day : r.due_day, due_day: null, done_on: null });
+  }, [save]);
+  /** One edit: new text and/or where it lives. Daily items only take new text. */
+  const change = useCallback((id: string, c: { title: string; where: 'today' | 'upcoming'; day: string | null }) => {
+    const r = ref.current.find(x => x.id === id); if (!r) return;
+    const t = todayStr();
+    const next: DayTodo = { ...r, title: c.title.trim() || r.title };
+    if (r.kind !== 'daily') {
+      if (c.where === 'today' && r.kind === 'upcoming' && (!r.on_day || r.on_day > t)) { next.kind = 'today'; next.due_day = r.on_day; next.on_day = t; }
+      else if (c.where === 'upcoming') { next.kind = 'upcoming'; next.on_day = c.day; next.due_day = null; next.done_on = null; }
+    }
+    save(next);
+  }, [save]);
+  const add = useCallback((title: string, kind: 'today' | 'upcoming', day: string | null) => {
+    if (!title.trim()) return;
+    const row: DayTodo = { id: crypto.randomUUID(), title: title.trim(), kind, on_day: kind === 'today' ? todayStr() : day, done_on: null, done_days: [], due_day: null, created_at: new Date().toISOString() };
+    setRows(p => [...p, row]);
+    if (cloud && uid) cloud.request('POST', 'omokage_todos', { query: { on_conflict: 'user_id,id' }, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ ...row, user_id: uid }] }).catch(console.error);
+  }, [uid]);
+  /** Removing archives (voided_at); the row is kept. */
+  const archive = useCallback((id: string) => {
+    const r = ref.current.find(x => x.id === id); if (!r) return;
+    setRows(p => p.filter(x => x.id !== id));
+    if (cloud && uid) cloud.request('POST', 'omokage_todos', { query: { on_conflict: 'user_id,id' }, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ ...r, user_id: uid, voided_at: new Date().toISOString() }] }).catch(console.error);
+  }, [uid]);
 
   const t = todayStr();
   const p = useMemo(() => plan(rows, t), [rows, t]);
-  return { ...p, toggle, pull };
+  return { ...p, toggle, pull, unpull, change, add, archive };
 };

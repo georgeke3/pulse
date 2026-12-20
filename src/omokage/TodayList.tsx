@@ -1,6 +1,9 @@
-// Present › Today: the list for the day. Check things off (they cross out and sink), and pull an upcoming item in.
+// Present › Today: the list for the day. Check things off (they cross out and sink), pull an upcoming item in (with an undo),
+// and edit, move, add or archive any item with the writing sheet (speech or typing).
+import { useEffect, useState } from 'react';
 import { haptic } from './haptics';
-import { type Row, type DayTodo } from './dayTodos';
+import { type Row, type DayTodo, type useDayTodos } from './dayTodos';
+import { Typing } from './Typing';
 import { GOLD, INK, INK2, ago, fromDstr, todayStr } from './skins';
 
 const dayLabel = (d: string | null) => {
@@ -16,28 +19,69 @@ const Box = ({ on }: { on: boolean }) => (
   </span>
 );
 
-export const TodayList = ({ open, done, upcoming, toggle, pull }: { open: Row[]; done: Row[]; upcoming: DayTodo[]; toggle: (id: string) => void; pull: (id: string) => void }) => {
+type Ed = { id: string | null; kind: DayTodo['kind']; text: string; where: 'today' | 'upcoming'; date: string };
+const pill = (on: boolean) => ({ height: 34, padding: '0 16px', borderRadius: 17, fontSize: 14, color: INK, background: on ? 'rgba(200,161,90,.22)' : 'transparent', boxShadow: `inset 0 0 0 1px ${on ? 'rgba(200,161,90,.8)' : 'rgba(43,50,71,.18)'}` } as const);
+
+export const TodayList = ({ todo }: { todo: ReturnType<typeof useDayTodos> }) => {
+  const { open, done, upcoming, toggle, pull, unpull, change, add, archive } = todo;
+  const [ed, setEd] = useState<Ed | null>(null);
+  const [undo, setUndo] = useState<string | null>(null);
+  useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 6000); return () => clearTimeout(t); }, [undo]);
+
+  const startEdit = (r: DayTodo) => setEd({ id: r.id, kind: r.kind, text: r.title, where: r.kind === 'upcoming' && (!r.on_day || r.on_day > todayStr()) ? 'upcoming' : 'today', date: r.kind === 'upcoming' ? (r.on_day ?? '') : (r.due_day ?? '') });
+  const save = (text: string) => {
+    if (!ed || !text.trim()) { setEd(null); return; }
+    if (ed.id) change(ed.id, { title: text, where: ed.where, day: ed.date || null });
+    else add(text, ed.where, ed.date || null);
+    setEd(null);
+  };
+
   const row = (r: Row) => (
-    <button key={r.id} className="press" onClick={() => { haptic(r.done ? 4 : 8); toggle(r.id); }} aria-pressed={r.done} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', textAlign: 'left', padding: '11px 0', borderBottom: '1px solid rgba(43,50,71,.07)' }}>
-      <Box on={r.done} />
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span className="it" style={{ display: 'block', fontSize: 16, lineHeight: 1.35, color: INK, opacity: r.done ? .42 : 1, textDecoration: r.done ? 'line-through' : 'none' }}>{r.title}</span>
-        {r.from && !r.done && <span style={{ display: 'block', fontSize: 11, color: '#B08A3A', marginTop: 2 }}>carried over from {ago(r.from)}</span>}
-      </span>
-    </button>
+    <div key={r.id} style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid rgba(43,50,71,.07)' }}>
+      <button className="press" onClick={() => { haptic(r.done ? 4 : 8); toggle(r.id); }} aria-pressed={r.done} style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, textAlign: 'left', padding: '11px 0' }}>
+        <Box on={r.done} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span className="it" style={{ display: 'block', fontSize: 16, lineHeight: 1.35, color: INK, opacity: r.done ? .42 : 1, textDecoration: r.done ? 'line-through' : 'none' }}>{r.title}</span>
+          {r.from && !r.done && <span style={{ display: 'block', fontSize: 11, color: '#B08A3A', marginTop: 2 }}>carried over from {ago(r.from)}</span>}
+        </span>
+      </button>
+      <button className="press" aria-label={`Edit "${r.title}"`} onClick={() => { haptic(4); startEdit(r); }} style={{ width: 40, height: 44, flex: 'none', color: INK2, fontSize: 18, letterSpacing: 1 }}>⋯</button>
+    </div>
   );
+
   return (
     <div>
       {open.map(row)}
       {done.map(row)}
-      {upcoming.length > 0 && <div style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: INK2, margin: '22px 0 4px' }}>Upcoming</div>}
+      <button className="it press" onClick={() => { haptic(4); setEd({ id: null, kind: 'today', text: '', where: 'today', date: '' }); }} style={{ fontSize: 15, color: INK2, padding: '12px 0' }}>+ add</button>
+      <div style={{ display: 'flex', alignItems: 'baseline', margin: '18px 0 4px' }}>
+        <span style={{ flex: 1, fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: INK2 }}>Upcoming</span>
+        <button className="it press" onClick={() => { haptic(4); setEd({ id: null, kind: 'upcoming', text: '', where: 'upcoming', date: '' }); }} style={{ fontSize: 15, color: INK2, padding: '4px 0 4px 12px' }}>+ add</button>
+      </div>
       {upcoming.map(u => (
-        <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 0', borderBottom: '1px solid rgba(43,50,71,.07)' }}>
+        <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid rgba(43,50,71,.07)' }}>
           <span style={{ width: 62, flex: 'none', fontSize: 11.5, color: u.on_day ? INK : INK2 }}>{dayLabel(u.on_day)}</span>
-          <span className="it" style={{ flex: 1, minWidth: 0, fontSize: 16, lineHeight: 1.35, color: INK }}>{u.title}</span>
-          <button className="press" aria-label={`Pull "${u.title}" into today`} onClick={() => { haptic(8); pull(u.id); }} style={{ flex: 'none', height: 30, padding: '0 12px', borderRadius: 15, fontSize: 12, color: INK, boxShadow: 'inset 0 0 0 1px rgba(200,161,90,.7)' }}>Today ↑</button>
+          <button className="it press" onClick={() => { haptic(4); startEdit(u); }} style={{ flex: 1, minWidth: 0, textAlign: 'left', padding: '11px 0', fontSize: 16, lineHeight: 1.35, color: INK }}>{u.title}</button>
+          <button className="press" aria-label={`Pull "${u.title}" into today`} onClick={() => { haptic(8); pull(u.id); setUndo(u.id); }} style={{ flex: 'none', height: 30, padding: '0 12px', borderRadius: 15, fontSize: 12, color: INK, boxShadow: 'inset 0 0 0 1px rgba(200,161,90,.7)' }}>Today ↑</button>
         </div>
       ))}
+      {undo && (
+        <div style={{ position: 'sticky', bottom: 6, display: 'flex', justifyContent: 'center', paddingTop: 12 }}>
+          <button className="press" onClick={() => { haptic(6); unpull(undo); setUndo(null); }} style={{ height: 38, padding: '0 18px', borderRadius: 19, fontSize: 13.5, color: INK, background: '#fff', boxShadow: '0 0 0 1px rgba(43,50,71,.12), 0 8px 20px rgba(43,50,71,.14)' }}>Moved to Today · Undo</button>
+        </div>
+      )}
+      {ed && (
+        <Typing mode="present" label={ed.id ? 'present · edit' : 'present · add'} prompt={ed.id ? 'Change it.' : 'What needs doing?'} placeholder="Say it or type it…" low autoFocus={false}
+          initialText={ed.text}
+          aside={ed.kind === 'daily' ? undefined : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="press" style={pill(ed.where === 'today')} onClick={() => setEd(e => (e ? { ...e, where: 'today' } : e))}>Today</button>
+              <button type="button" className="press" style={pill(ed.where === 'upcoming')} onClick={() => setEd(e => (e ? { ...e, where: 'upcoming' } : e))}>Upcoming</button>
+              {ed.where === 'upcoming' && <input type="date" aria-label="Day" value={ed.date} min={todayStr()} onChange={e => { const v = e.target.value; setEd(x => (x ? { ...x, date: v } : x)); }} style={{ height: 34, borderRadius: 17, padding: '0 10px', fontSize: 14, color: INK, border: '1px solid rgba(43,50,71,.18)', background: 'transparent' }} />}
+            </div>
+          )}
+          onSave={t => save(t)} onCancel={() => setEd(null)} onDelete={ed.id ? () => { archive(ed.id!); setEd(null); } : undefined} />
+      )}
     </div>
   );
 };
