@@ -1,7 +1,7 @@
 /* Plan · Basement reset. Flavour: a floor plan on blueprint paper, zones that fill as tasks are ticked. */
 Kit.register({
   meta: {
-    id: 'basement-reset', title: 'Basement reset', category: 'plan', version: 2, status: 'revised',
+    id: 'basement-reset', title: 'Basement reset', category: 'plan', version: 3, status: 'revised',
     horizon: { kind: 'someday', value: 'Before the platform build' }, by: 'curator',
     gist: 'Gym and storage reset in task order, zones filling as you tick. Platform questions at the end.', item: '49fea3e0-b4dd-4997-8010-9f6aa31b46f4',
     origin: 'Future › Work Optimization › Basement - gym & storage (9 notes and links, added Dec 16 to 17)',
@@ -57,27 +57,28 @@ Kit.register({
         K.c.options(id, 'lose', ['A list on my phone', 'Labels on the boxes only', 'A photo of each shelf'], { multi: false }),
       ], { by: 'curator · suggestion', v: 1 }),
 
-      K.c.section('The platform, what the sources say', [K.c.takeaways('An 8x8 is the usual size, and a DIY one is plywood with rubber stall mats on either side.', [
-        { text: 'Pre-made Olympic platforms usually come at 8x8 feet, and the DIY version often costs about $120 to $300.', src: 'BarBend (snippet)' },
-        { text: 'Bells of Steel lists two sheets of 3/4" plywood for the base, one top sheet for the centre, and two 4x6 stall mats cut in half for the sides.', src: 'Bells of Steel (snippet)' },
-        { text: 'If you anchor a squat rack to it or do Olympic lifts, Gear Patrol says to build 8x8 rather than 4x8.', src: 'Gear Patrol (snippet)' },
-        { text: 'Use cabinet-grade plywood over cheap sheets so it does not bow or warp.', src: 'Gear Patrol (snippet)' },
-        { text: 'The counter-view: a reviewer on Rogue\'s page said they skipped DIY over the smell and quality of stall mats.', src: 'Rogue review (snippet). Shown beside the guides, not merged.' },
-      ])], { by: 'research · web search', v: 1 }),
+      K.c.section('The platform, what the sources say', [K.c.takeaways('8x8 is the usual lifting square. Your saved CATI build stretches it to 12x8 so the rack gets its own 4 feet.', [
+        { text: 'Pre-made Olympic platforms usually come at 8x8 feet. BarBend puts DIY at $120 to $300, but that range is from a 2017 article (updated 2024) with no currency stated: a floor from another era, not a current Canadian quote.', src: 'BarBend (read Dec 21, 2026)' },
+        { text: 'Bells of Steel lists two sheets of 3/4" plywood for the base, one top sheet for the centre, and two 4x6 stall mats cut in half for the sides, glued and screwed.', src: 'Bells of Steel (read Dec 21, 2026)' },
+        { text: 'If you anchor a squat rack to it or do Olympic lifts, Gear Patrol says to build 8x8 rather than 4x8. Their materials list itself is sized for the 4x8 deadlift version.', src: 'Gear Patrol (read Dec 21, 2026)' },
+        { text: 'Use cabinet-grade plywood over cheap sheets so it does not bow or warp and rock under load.', src: 'Gear Patrol (read Dec 21, 2026)' },
+        { text: 'Your saved CATI build is 12x8 in a basement: 4 feet to mount the power rack, 8 feet for lifting, MDF base over carpet for flatness, and no glue so it can move someday. His warning: measure the actual sheets in store, his MDF was 1 inch off nominal.', src: 'CATI (read Dec 21, 2026). Glue disagrees with Bells of Steel above; shown side by side.' },
+        { text: 'The counter-view: a reviewer on Rogue\'s page said they skipped DIY over the smell and quality of stall mats.', src: 'Rogue review (snippet, no link captured). Shown beside the guides, not merged.' },
+      ])], { by: 'research · sources read Dec 21, 2026', v: 3 }),
 
       K.c.section('Open questions', [K.c.questions(id, [
         { key: 'start', q: 'When do you want the gym cleared by?', why: 'Decides whether this comes before or after Jan 4.' },
         { key: 'plat', q: 'Platform: build it or buy it?', options: ['Build', 'Buy', 'Undecided'] },
-        { key: 'size', q: 'How much floor can the platform take?', why: 'An 8x8 needs a clear 8 by 8 plus room to step off.' },
+        { key: 'size', q: 'How much floor can the platform take?', why: '8x8 for lifting alone, 12x8 if the rack gets its own 4 feet like the CATI build, plus room to step off.' },
       ])], { by: 'curator', v: 1 }),
 
       K.c.section('Keep reading', [K.c.sources([
-        { title: 'DIY: build your own lifting platform', site: 'barbend.com', url: 'https://barbend.com/news/build-your-own-lifting-platform/', state: 'snippet' },
-        { title: 'How to build an Olympic lifting platform', site: 'bellsofsteel.us', url: 'https://bellsofsteel.us/blogs/content/how-to-build-an-olympic-lifting-platform', state: 'snippet' },
-        { title: 'How to build an at-home lifting platform', site: 'gearpatrol.com', url: 'https://www.gearpatrol.com/fitness/a44477772/how-to-build-home-lifting-platform/', state: 'snippet' },
-        { title: 'Olympic lifting platform DIY planning with SOLIDWORKS', site: 'cati.com', note: 'your saved link', url: 'https://www.cati.com/blog/olympic-lifting-platform-diy-planning-with-solidworks/', state: 'snippet' },
-        { title: 'Platform dimensions (Imgur gallery)', site: 'imgur.com', note: 'your saved link', url: 'https://imgur.com/gallery/platform-dimensions-HhXdwwH', state: 'blocked' },
-      ])], { by: 'research · web search', v: 1 }),
+        { title: 'DIY: build your own lifting platform', site: 'barbend.com', note: '2017, updated 2024; $120-300, currency not stated', url: 'https://barbend.com/news/build-your-own-lifting-platform/', state: 'read' },
+        { title: 'How to build an Olympic lifting platform', site: 'bellsofsteel.us', note: 'Mar 2025 guide', url: 'https://bellsofsteel.us/blogs/content/how-to-build-an-olympic-lifting-platform', state: 'read' },
+        { title: 'How to build an at-home lifting platform', site: 'gearpatrol.com', note: '2023; materials list sized for 4x8', url: 'https://www.gearpatrol.com/fitness/a44477772/how-to-build-home-lifting-platform/', state: 'read' },
+        { title: 'Olympic lifting platform DIY planning with SOLIDWORKS', site: 'cati.com', note: 'your saved link; 12x8 basement build', url: 'https://www.cati.com/blog/olympic-lifting-platform-diy-planning-with-solidworks/', state: 'read' },
+        { title: 'Platform dimensions (Imgur gallery)', site: 'imgur.com', note: 'your saved link; still blocked Dec 21, 2026', url: 'https://imgur.com/gallery/platform-dimensions-HhXdwwH', state: 'blocked' },
+      ])], { by: 'research · read Dec 21, 2026', v: 3 }),
     );
   },
 });
