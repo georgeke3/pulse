@@ -53,7 +53,9 @@ export const TodayList = ({ todo }: { todo: ReturnType<typeof useDayTodos> }) =>
     <div>
       {open.map(row)}
       {done.map(row)}
-      <button className="it press" onClick={() => { haptic(4); setEd({ id: null, kind: 'today', text: '', where: 'today', date: '' }); }} style={{ fontSize: 15, color: INK2, padding: '12px 0' }}>+ add</button>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button className="it press" onClick={() => { haptic(4); setEd({ id: null, kind: 'today', text: '', where: 'today', date: '' }); }} style={{ fontSize: 15, color: INK2, padding: '12px 0 12px 12px' }}>+ add</button>
+      </div>
       <div style={{ display: 'flex', alignItems: 'baseline', margin: '18px 0 4px' }}>
         <span style={{ flex: 1, fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: INK2 }}>Upcoming</span>
         <button className="it press" onClick={() => { haptic(4); setEd({ id: null, kind: 'upcoming', text: '', where: 'upcoming', date: '' }); }} style={{ fontSize: 15, color: INK2, padding: '4px 0 4px 12px' }}>+ add</button>

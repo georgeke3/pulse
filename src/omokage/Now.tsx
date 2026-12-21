@@ -95,7 +95,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
         <button className="it press" onClick={() => { haptic(4); setShowToday(true); }} style={{ fontSize: 18, color: showToday ? INK : INK2, opacity: showToday ? 1 : .7 }}>Today{todo.open.length > 0 ? ` · ${todo.open.length}` : ''}</button>
       </div>
 
-      <div className="scroll grow" style={{ margin: '0 -24px', padding: '0 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 64px), transparent)' }}>
+      <div className="scroll grow" style={{ margin: '-14px -24px 0', padding: '14px 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 64px), transparent)' }}>
         {showToday && <TodayList todo={todo} />}
         {!showToday && recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
         {!showToday && recent.map((i, n) => {
@@ -109,7 +109,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
               <button className="press" onClick={() => { haptic(6); setEdit(i.id); }} style={{ display: 'grid', gridTemplateColumns: '54px 14px 1fr', gap: '0 8px', width: '100%', textAlign: 'left', paddingBottom: 16, position: 'relative' }}>
                 <span style={{ fontSize: 11.5, color: INK2, textAlign: 'right', paddingTop: 3 }}>{new Date(i.at).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()}</span>
                 <span style={{ width: 9, height: 9, borderRadius: '50%', background: GOLD, margin: '6px 0 0 2px', boxShadow: '0 0 0 4px rgba(200,161,90,.18)' }} />
-                {next === when && <span aria-hidden="true" style={{ position: 'absolute', left: 62, top: 20, bottom: -2, width: 1, background: 'rgba(43,50,71,.12)' }} />}
+                {next === when && <span aria-hidden="true" style={{ position: 'absolute', left: 68, top: 20, bottom: -2, width: 1, background: 'rgba(43,50,71,.12)' }} />}
                 <span style={{ minWidth: 0 }}>
                   <span className="it" style={{ display: 'block', fontSize: 16, lineHeight: 1.35, fontWeight: 500, color: INK }}>{head || (imgsOf(i).length ? 'Photo' : '')}</span>
                   {rest && <span className="it" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 14, lineHeight: 1.4, color: INK2, marginTop: 2 }}>{rest}</span>}
