@@ -11,7 +11,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], globIgnores: ['curator/**'], navigateFallbackDenylist: [/^\/curator\//], maximumFileSizeToCacheInBytes: 6 * 1024 * 1024, importScripts: ['push-sw.js'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], globIgnores: ['curator/**'], navigateFallbackDenylist: [/^\/curator\//], maximumFileSizeToCacheInBytes: 6 * 1024 * 1024, importScripts: ['push-sw.js'],
+        runtimeCaching: [
+          { urlPattern: /^https:\/\/fonts\.googleapis\.com\//, handler: 'StaleWhileRevalidate', options: { cacheName: 'font-css' } },
+          { urlPattern: /^https:\/\/fonts\.gstatic\.com\//, handler: 'CacheFirst', options: { cacheName: 'font-files', expiration: { maxEntries: 20 }, cacheableResponse: { statuses: [0, 200] } } },
+        ] },
       includeAssets: ['favicon.png', 'apple-touch-icon.png', 'icons.svg'],
       manifest: {
         name: 'Omokage',
