@@ -84,7 +84,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
       topPad = freeN ? 38 : 4;
       if (LT.length !== n0) { LT = A.map(() => 0); LH = A.map(() => 0); LA = A.map(() => 0); init = false; }
       const lo = Xi(0), hi = Xi(W), mA = mixA();
-      const score = A.map((a, i) => { let s = 0; for (let k = 0; k <= 30; k++) { const d = lo + (hi - lo) * k / 30; s += Math.max(arcLvl(a, d)[0] * (1 - mA), chLvl(a, d)[0] * mA, arcLvl(a, d)[0] > .3 ? .3 : 0); } const sp = M().spikes.some(o => o.arc === i && o.d > lo && o.d < hi); return s + (sp ? 1 : 0); });
+      const score = A.map((a, i) => { let s = 0; for (let k = 0; k <= 30; k++) { const d = lo + (hi - lo) * k / 30; s += Math.max(arcLvl(a, d)[0] * (1 - mA), chLvl(a, d)[0] * mA, arcLvl(a, d)[0] > .3 ? .3 : 0); } const sp = M().spikes.some(o => o.arc === i && o.d > lo && o.d < hi); return s + (sp ? 2.1 : 0); });   // a moment on its own is enough for a row
       const on = score.map(s => s > 2);
       const prev = new Map(rank.map((id, k) => [id, k]));
       const order = A.map((_, i) => i).filter(i => on[i]).sort((x, y) => {

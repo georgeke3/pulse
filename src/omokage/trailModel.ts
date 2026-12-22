@@ -47,7 +47,7 @@ export const build = (rows: TRow[], today: string, dated: { id: string; d: strin
     ...live.filter(r => r.kind === 'dest' && r.a).map(r => ({ id: r.id, d: dn(r.a!), arc: idx.get(r.parent ?? '') ?? -1, n: r.name, row: r })),
     ...dated.map(x => ({ id: x.id, d: dn(x.d), arc: -1, n: x.n, item: x.id })),
   ];
-  const first = Math.min(now - 30, ...arcs.map(a => a.start));
+  const first = Math.min(now - 30, ...arcs.map(a => a.start), ...spikes.map(s => s.d));   // a lone old moment can be scrolled to as well
   return { arcs, spikes, dests, now, first };
 };
 
