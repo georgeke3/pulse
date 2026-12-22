@@ -6,7 +6,9 @@ import { Mote } from './Art';
 import { generateText } from '../claude';
 import { isPulseDay } from './daily';
 import { haptic } from './haptics';
-import { imgsOf, useItems } from './items';
+import { imgsOf, srcOf, useItems } from './items';
+import { ActionBar } from './Actions';
+import { Sheet } from './Sheet';
 import type { ImgRef } from './images';
 import { Sym } from './Sym';
 import { Typing } from './Typing';
@@ -64,7 +66,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
   const [burst, setBurst] = useState({ k: 0, n: 0 });
   const today = todayStr(), td = state.days[today], nq = state.config.daily_questions.length, answered = Object.keys(td?.answers ?? {}).length;
   const pulseDue = isPulseDay(today) && answered < nq;
-  const recent = useMemo(() => items.filter(i => i.kind === 'dump').sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30), [items]);
+  const recent = useMemo(() => items.filter(i => i.kind === 'dump').sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60), [items]);
   const cur = edit && edit !== 'new' ? items.find(i => i.id === edit) : undefined;
   useEffect(() => { setPicked(false); if (edit === 'new') setAbout({ from: todayStr() }); else if (cur) setAbout({ from: cur.day, to: (cur.meta?.to as string) || undefined }); }, [edit]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -103,17 +105,18 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
           const body = i.body.trim(), cut = body.search(/(?<=[.!?])\s|\n/), head = cut > 0 && cut <= 90 ? body.slice(0, cut) : body.length > 90 ? body.slice(0, body.lastIndexOf(' ', 90) > 20 ? body.lastIndexOf(' ', 90) : 90) : body;
           const rest = body.slice(head.length).trim();
           const about = (i.day !== dstr(new Date(Date.parse(i.at) - getCutoff() * 36e5)) || i.meta?.to) ? aboutWords({ from: i.day, to: i.meta?.to as string | undefined }) : '';
+          const src = srcOf(i), clock = !src || i.meta?.src === 'arcs';
           return (
             <div key={i.id}>
               {when !== prev && <div style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: INK2, margin: n ? '14px 0 8px' : '0 0 8px' }}>{when}</div>}
               <button className="press" onClick={() => { haptic(6); setEdit(i.id); }} style={{ display: 'grid', gridTemplateColumns: '54px 14px 1fr', gap: '0 8px', width: '100%', textAlign: 'left', paddingBottom: 16, position: 'relative' }}>
-                <span style={{ fontSize: 11.5, color: INK2, textAlign: 'right', paddingTop: 3 }}>{new Date(i.at).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()}</span>
+                <span style={{ fontSize: 11.5, color: INK2, textAlign: 'right', paddingTop: 3 }}>{clock && new Date(i.at).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase()}{src && <span style={{ display: 'block', color: '#9A7A35' }}>{src}</span>}</span>
                 <span style={{ width: 9, height: 9, borderRadius: '50%', background: GOLD, margin: '6px 0 0 2px', boxShadow: '0 0 0 4px rgba(200,161,90,.18)' }} />
                 {next === when && <span aria-hidden="true" style={{ position: 'absolute', left: 68, top: 20, bottom: -2, width: 1, background: 'rgba(43,50,71,.12)' }} />}
                 <span style={{ minWidth: 0 }}>
                   <span className="it" style={{ display: 'block', fontSize: 16, lineHeight: 1.35, fontWeight: 500, color: INK }}>{head || (imgsOf(i).length ? 'Photo' : '')}</span>
                   {rest && <span className="it" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: 14, lineHeight: 1.4, color: INK2, marginTop: 2 }}>{rest}</span>}
-                  {about && <span style={{ display: 'block', fontSize: 11, color: INK2, marginTop: 3 }}>about {about}</span>}
+                  {(about || src && i.title) && <span style={{ display: 'block', fontSize: 11, color: INK2, marginTop: 3 }}>about {[src && i.title, about].filter(Boolean).join(' · ')}</span>}
                 </span>
               </button>
             </div>
@@ -134,7 +137,17 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
         <button className="press" onClick={() => { haptic(6); onPulse(); }} style={{ position: 'absolute', right: 0, bottom: 10, fontSize: 13, color: '#B08A3A', padding: '8px 0', fontFamily: 'var(--serif)', fontStyle: 'italic' }}>pulse</button>
       </div>
 
-      {edit && (
+      {edit && cur && srcOf(cur) && (
+        <Sheet mode="present">
+          <div className="caps" style={{ textAlign: 'center', padding: '12px 24px 0' }}>{[srcOf(cur), cur.title, fromDstr(cur.day).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })].filter(Boolean).join(' · ')}</div>
+          <div className="scroll it" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '18px 24px 24px', fontSize: 18, lineHeight: 1.5, color: INK, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{cur.body}</div>
+          <ActionBar cancel="Close" onCancel={() => setEdit(null)}>
+            <span style={{ flex: 1 }} />
+            <button className="press" onClick={() => { haptic(10); setEdit(null); update(cur.id, { meta: { ...cur.meta, off: 'me' } }); }} style={{ fontSize: 14, color: INK2, padding: '0 10px' }}>Hide</button>
+          </ActionBar>
+        </Sheet>
+      )}
+      {edit && !(cur && srcOf(cur)) && (
         <Typing mode="present" label={cur ? 'present · a dump' : 'present · dump'} prompt={cur ? 'Change anything.' : 'Whatever is on your mind.'} placeholder="Say it however it comes…"
           initialText={cur?.body ?? ''} initialImages={cur ? imgsOf(cur) : []} photos autoFocus={false}
           aside={<AboutPick v={about} set={a => { setPicked(true); setAbout(a); }} />}

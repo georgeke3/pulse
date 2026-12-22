@@ -41,7 +41,7 @@ const openToday = async (s: Sub, today: string) => {
   const [days, notes, dumps, items, props] = await Promise.all([
     db.from('pulse_days').select('answers').eq('user_id', s.user_id).eq('day', today).maybeSingle(),
     db.from('pulse_days').select('day').eq('user_id', s.user_id).gt('day', ago(7)).lte('day', today).neq('note', ''),
-    db.from('omokage_items').select('id', { count: 'exact', head: true }).eq('user_id', s.user_id).eq('kind', 'dump').gt('day', ago(7)),
+    db.from('omokage_items').select('id', { count: 'exact', head: true }).eq('user_id', s.user_id).eq('kind', 'dump').is('meta->>src', null).gt('day', ago(7)),
     db.from('omokage_items').select('day, meta').eq('user_id', s.user_id).eq('kind', 'past').gte('day', monday).lte('day', today),
     db.from('omokage_proposals').select('weight, created_at').eq('user_id', s.user_id).eq('status', 'open'),
   ]);

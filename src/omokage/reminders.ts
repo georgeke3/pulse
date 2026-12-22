@@ -41,10 +41,10 @@ export const useBadge = () => {
 };
 
 /** Newest day with a dump or a day note. */
-export const lastWritten = (days: Record<string, { note?: string }>, items: { kind: string; day: string }[]) => {
+export const lastWritten = (days: Record<string, { note?: string }>, items: { kind: string; day: string; meta?: Record<string, unknown> }[]) => {
   let m: string | null = null;
   for (const [d, v] of Object.entries(days)) if (v.note?.trim() && (!m || d > m)) m = d;
-  for (const i of items) if (i.kind === 'dump' && (!m || i.day > m)) m = i.day;
+  for (const i of items) if (i.kind === 'dump' && !i.meta?.src && (!m || i.day > m)) m = i.day;
   return m;
 };
 

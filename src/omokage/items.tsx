@@ -8,6 +8,9 @@ export interface Item {
   id: string; kind: 'past' | 'future' | 'dump'; day: string; at: string;
   board?: string | null; title?: string | null; body: string; meta?: Record<string, unknown>;
 }
+/** A dump copied in from another app each morning (public.omokage_pull): the app's name. It is edited over there, not here. */
+const APPS: Record<string, string> = { mila: 'Mila', arcs: 'Arcs', wings: 'Wings' };
+export const srcOf = (i: { meta?: Record<string, unknown> }) => (typeof i.meta?.src === 'string' ? APPS[i.meta.src] ?? i.meta.src : null);
 interface Ctx { items: Item[]; add: (i: Omit<Item, 'id' | 'at' | 'day'> & { day?: string; id?: string }) => string; put: (i: Item) => void; remove: (id: string) => void; update: (id: string, patch: Partial<Pick<Item, 'board' | 'body' | 'meta' | 'title' | 'day'>>) => void }
 const C = createContext<Ctx | null>(null);
 const KEY = 'omokage_items_v1';
@@ -77,7 +80,8 @@ export const ItemsProvider = ({ children }: { children: React.ReactNode }) => {
     if (cloud && uid) cloud.request('POST', 'omokage_items', { query: { on_conflict: 'user_id,id' }, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: [{ ...next, user_id: uid }] }).catch(console.error);
   }, [uid]);
 
-  const v = useMemo(() => ({ items, add, put, remove, update }), [items, add, put, remove, update]);
+  const shown = useMemo(() => items.filter(i => !i.meta?.off), [items]);   // copies he hid, or that are gone at the source
+  const v = useMemo(() => ({ items: shown, add, put, remove, update }), [shown, add, put, remove, update]);
   return <C.Provider value={v}>{children}</C.Provider>;
 };
 export const useItems = () => { const c = useContext(C); if (!c) throw new Error('ItemsProvider missing'); return c; };

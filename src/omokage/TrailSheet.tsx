@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../store';
 import { isStim } from './special';
-import { useItems } from './items';
+import { srcOf, useItems } from './items';
 import { haptic } from './haptics';
 import { newId, useThreads, type TRow } from './threads';
 import { dn, ds, fmtD, type Model } from './trailModel';
@@ -164,7 +164,7 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
 const dayBits = (d: string, days: ReturnType<typeof useApp>['state']['days'], items: ReturnType<typeof useItems>['items']) => {
   const v = days[d], out: { k: string; t: string }[] = [];
   if (v?.note?.trim()) out.push({ k: 'the day, told', t: v.note.trim() });
-  for (const i of items) if (i.kind === 'dump' && i.body.trim() && (i.day === d || (i.meta?.to && i.day <= d && d <= String(i.meta.to)))) out.push({ k: 'dump', t: i.body.trim() });
+  for (const i of items) if (i.kind === 'dump' && i.body.trim() && (i.day === d || (i.meta?.to && i.day <= d && d <= String(i.meta.to)))) out.push({ k: srcOf(i) ?? 'dump', t: i.body.trim() });
   for (const i of items) if (i.kind === 'past' && i.day === d && i.body.trim()) out.push({ k: String(i.title ?? 'answer'), t: i.body.trim() });
   for (const e of v?.events ?? []) if (isStim(e.type) && e.notes?.trim()) out.push({ k: e.category, t: e.notes.trim() });
   return out;
