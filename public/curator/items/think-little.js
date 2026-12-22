@@ -1,9 +1,9 @@
 /* Idea · Think Little. Flavour: an annotated essay on parchment. Concentric rings for scales of care, a source-conflict timeline. */
 Kit.register({
   meta: {
-    id: 'think-little', title: 'Think Little', category: 'idea', version: 3, status: 'revised',
+    id: 'think-little', title: 'Think Little', category: 'idea', version: 4, status: 'revised',
     horizon: { kind: 'someday', value: 'Someday' }, by: 'curator',
-    gist: 'Wendell Berry against Think Big: start one small discipline at home. Timeline checked Dec 2026.',
+    gist: 'Wendell Berry against Think Big: start one small discipline at home. Timeline checked Dec 22, 2026, sources read.',
     origin: 'Future › Inbox, link saved Nov 28 (berrycenter.org)',
     theme: { '--bg': '#EEE6D2', '--card': '#F8F2E3', '--ink': '#2C2B24', '--mute': '#5C5849', '--line': '#D8CDB0', '--accent': '#3F5A3A', '--soft': '#DDD2B3', '--on': '#F8F2E3',
       '--serif': 'Newsreader, Georgia, serif', '--sans': '"Public Sans", system-ui, sans-serif' },
@@ -39,13 +39,13 @@ Kit.register({
         h('div', { class: 'tag' }, 'Wendell Berry')),
 
       K.c.section('Tl;dr', [K.c.takeaways('Stop waiting for the big plan. Start one small discipline at home, on your own, and treat the public crisis as a private one too.', [
-        { text: 'Think Big has been the national habit. Berry offers Think Little as the better motto.', src: 'The Point, quoting the essay (snippet)' },
-        { text: 'While governments study and fund, little gets done. The person who starts alone is already solving the problem.', src: 'The Point, quoting the essay (snippet)' },
-        { text: 'The public and private crises are one. Environment, war and oppression connect to how each person lives.', src: 'Grist (snippet)' },
-        { text: 'Organise at the scale of community and act as you organise, instead of only making laws.', src: 'Maya Sheth reading notes (snippet)' },
-        { text: 'The counter-view: Scialabba says this is a private, apolitical answer and that we must think big for anything to change.', src: 'The Point (snippet). Shown beside Berry, not merged.' },
+        { text: 'Think Big has been the national habit. Berry offers Think Little as the better motto.', src: 'The Point, quoting the essay (read Dec 22, 2026)' },
+        { text: 'While governments study and fund, little gets done. The person who starts alone is already solving the problem.', src: 'The Point, quoting the essay (read Dec 22, 2026)' },
+        { text: 'The public and private crises are one. Environment, war and oppression connect to how each person lives.', src: 'Grist (read Dec 22, 2026)' },
+        { text: 'Organise at the scale of community and act as you organise, instead of only making laws.', src: 'Maya Sheth reading notes (read Dec 22, 2026)' },
+        { text: 'The counter-view: Scialabba calls it splendid prose and disastrous advice, a private answer where global problems need a global response. The Point pushes back: Berry is arguing public and private justice are one, not that gardens alone save the world.', src: 'The Point (read Dec 22, 2026). Shown beside Berry, not merged.' },
         { text: 'My read for you: your two notes (healthy digital use, bringing Mila along) are already the essay applied at Home and Mila. The open part is Town.', src: 'curator · suggestion' },
-      ])], { by: 'curator · from 5 sources', v: 2 }),
+      ])], { by: 'curator · sources read Dec 22, 2026', v: 4 }),
 
       K.c.section('Scales of care', [
         svg,
@@ -61,25 +61,25 @@ Kit.register({
 
       K.c.section('Timeline', [K.c.timeline([
         { when: '1934', text: 'Berry is born on Aug 5 in Kentucky and grows up on his father\'s farm.', src: 'Britannica (read). Birthplace given as Port Royal there; Wikipedia and the NYT obituary say Louisville (snippets).' },
-        { when: '1970', text: 'Think Little starts as an Earth Day speech, runs in blue-tail fly, a Kentucky underground paper, then the September 1970 Whole Earth Catalog.', src: 'Whole Earth Catalog Sep 1970, via archive.org (snippet)' },
-        { when: '1969?', text: 'The Berry Center page header says reprinted in the Whole Earth Catalog 1969. That is a year earlier than the Catalog issue itself claims, so treat 1969 as the outlier.', conflict: true, src: 'Berry Center (read, full essay text)' },
-        { when: '1972', text: 'Collected in A Continuous Harmony. Publisher pages that say first published 1972 mean the book, not the essay.', src: 'Penguin Random House (snippet)' },
-        { when: '2019', text: 'Reissued with A Native Hill as a short book.', src: 'Penguin (snippet)' },
-        { when: '2020', text: 'Mary Berry of the Berry Center talks through how to think little.', src: 'Everand podcast (snippet)' },
+        { when: '1970', text: 'Think Little starts as an Earth Day speech, runs in blue-tail fly, a Kentucky underground paper, then the September 1970 Whole Earth Catalog.', src: 'Whole Earth Catalog Sep 1970, via archive.org (read Dec 22, 2026)' },
+        { when: '1969?', text: 'The Berry Center page header says reprinted in the Whole Earth Catalog 1969, and a 2026 Nick Offerman reading page repeats 1969. That is a year earlier than the September 1970 Catalog issue itself, so treat 1969 as the outlier.', conflict: true, src: 'Berry Center (read, full essay text)' },
+        { when: '1972?', text: 'Collected in A Continuous Harmony in 1972. Against that, Grist says the essay was written in 1972 and Penguin says first published in 1972. Both sit beside the September 1970 Catalog text, not merged with it: 1970 is the essay in print, 1972 is the book and the date later pages repeat.', conflict: true, src: 'Grist and Penguin Random House (both read Dec 22, 2026)' },
+        { when: '2019', text: 'Reissued with A Native Hill as a short book.', src: 'Penguin Random House (read Dec 22, 2026; page confirms the pairing with A Native Hill, date not shown in page text)' },
+        { when: '2020', text: 'Mary Berry of the Berry Center talks through how to think little.', src: 'Everand episode page (read Dec 22, 2026; audio not listened)' },
         { when: '2026', text: 'Berry dies on Aug 31, aged 92, at home in Port Royal. Checked Dec 20, 2026: this one is real, not a curator invention.', src: 'Britannica (read)' },
-      ])], { by: 'research · checked Dec 20, 2026', v: 3 }),
+      ])], { by: 'research · checked Dec 22, 2026', v: 4 }),
 
       K.c.section('Keep reading', [K.c.sources([
-        { title: 'Think Little, read by Nick Offerman', site: 'thekidshouldseethis.com', url: 'https://thekidshouldseethis.com/post/think-little-by-wendell-berry-read-by-nick-offerman', state: 'snippet' },
-        { title: 'How to think little, with Mary Berry', site: 'everand.com', note: 'podcast', url: 'https://www.everand.com/podcast/594533910/S2E30-How-to-think-little-w-Mary-Berry-Executive-Director-of-The-Berry-Center', state: 'snippet' },
-        { title: 'Think Little and A Native Hill', site: 'penguinrandomhouse.com', url: 'https://www.penguinrandomhouse.com/books/675442/think-little-by-wendell-berry/', state: 'snippet' },
-        { title: 'Wendell Berry on Think Little, notes', site: 'mayasheth.github.io', url: 'https://mayasheth.github.io/2022/02/12/the-world-ending-fire', state: 'snippet' },
-        { title: 'Wendell Berry: life on Earth', site: 'grist.org', url: 'https://grist.org/culture/wendell-berry-life-on-earth-legacy-essay/', state: 'snippet' },
-        { title: 'Review of Berry collected essays (Scialabba)', site: 'thepointmag.com', url: 'https://thepointmag.com/?p=178751', state: 'snippet' },
+        { title: 'Think Little, read by Nick Offerman', site: 'thekidshouldseethis.com', note: 'page read Dec 22, 2026; video not watched', url: 'https://thekidshouldseethis.com/post/think-little-by-wendell-berry-read-by-nick-offerman', state: 'read' },
+        { title: 'How to think little, with Mary Berry', site: 'everand.com', note: 'podcast, episode page read Dec 22, 2026; audio not listened', url: 'https://www.everand.com/podcast/594533910/S2E30-How-to-think-little-w-Mary-Berry-Executive-Director-of-The-Berry-Center', state: 'read' },
+        { title: 'Think Little and A Native Hill', site: 'penguinrandomhouse.com', note: 'read Dec 22, 2026', url: 'https://www.penguinrandomhouse.com/books/675442/think-little-by-wendell-berry/', state: 'read' },
+        { title: 'Wendell Berry on Think Little, notes', site: 'mayasheth.github.io', note: 'read Dec 22, 2026', url: 'https://mayasheth.github.io/2022/02/12/the-world-ending-fire', state: 'read' },
+        { title: 'Wendell Berry: life on Earth', site: 'grist.org', note: 'read Dec 22, 2026; says written 1972, see Timeline', url: 'https://grist.org/culture/wendell-berry-life-on-earth-legacy-essay/', state: 'read' },
+        { title: 'Review of Berry collected essays (Scialabba)', site: 'thepointmag.com', note: 'read Dec 22, 2026', url: 'https://thepointmag.com/?p=178751', state: 'read' },
         { title: 'Your saved link: Think Little (full essay)', site: 'berrycenter.org', url: 'https://berrycenter.org/2017/03/26/think-little-wendell-berry/', state: 'read', note: 'read Dec 20, 2026' },
         { title: 'Wendell Berry biography', site: 'britannica.com', url: 'https://britannica.com/biography/Wendell-Berry', state: 'read', note: 'birth and death dates' },
-        { title: 'Whole Earth Catalog, September 1970 (full text)', site: 'archive.org', url: 'https://archive.org/stream/sim_whole-earth-catalog_whole-earth-catalog_1970-09/sim_whole-earth-catalog_whole-earth-catalog_1970-09_djvu.txt', state: 'snippet', note: 'Earth Day speech origin' },
-      ])], { by: 'research · checked Dec 20, 2026', v: 3 }),
+        { title: 'Whole Earth Catalog, September 1970 (full text)', site: 'archive.org', url: 'https://archive.org/stream/sim_whole-earth-catalog_whole-earth-catalog_1970-09/sim_whole-earth-catalog_whole-earth-catalog_1970-09_djvu.txt', state: 'read', note: 'read Dec 22, 2026; September 1970 issue, Think Little in contents' },
+      ])], { by: 'research · checked Dec 22, 2026', v: 4 }),
     );
   },
 });
