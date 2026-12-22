@@ -77,6 +77,7 @@ export const applyProposal = (p: Proposal, rows: TRow[], today: string): TRow[] 
   if (p.kind === 'end' && t) return [{ ...t, b: typeof x.b === 'string' ? x.b : today }];
   if (p.kind === 'new') {
     const lvl = x.level as TRow['kind'], a = typeof x.a === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.a) ? x.a : today, w = clampW(x.w), tone = clampT(x.tone);
+    const b = typeof x.b === 'string' && /^\d{4}-\d\d-\d\d$/.test(x.b) && x.b >= a ? x.b : null;   // a stretch that is already over
     const base = { name: String(x.name || 'Untitled').slice(0, 60), a, b: null, w, tone, readings: [] as TRow['readings'], quotes: x.quote ? [{ d: a, t: String(x.quote).slice(0, 140) }] : [], rem: false, ord: 0 };
     if (lvl === 'arc') {
       const id = newId('arc'), ord = Math.max(0, ...rows.filter(r => r.kind === 'arc').map(r => r.ord)) + 1;
@@ -84,8 +85,8 @@ export const applyProposal = (p: Proposal, rows: TRow[], today: string): TRow[] 
     }
     const parent = rows.find(r => r.id === x.parent && r.kind === 'arc')?.id ?? null; if (!parent) return [];
     if (lvl === 'spike') return [{ ...base, id: newId('sp'), kind: 'spike', parent }];
-    if (lvl === 'thread') return [{ ...base, id: newId('th'), kind: 'thread', parent, readings: [{ d: a, w, t: tone }] }];
-    return [{ ...base, id: newId('ch'), kind: 'chapter', parent }];
+    if (lvl === 'thread') return [{ ...base, id: newId('th'), kind: 'thread', parent, b, readings: b && b !== a ? [{ d: a, w, t: tone }, { d: b, w, t: tone }] : [{ d: a, w, t: tone }] }];
+    return [{ ...base, id: newId('ch'), kind: 'chapter', parent, b }];
   }
   return [];
 };

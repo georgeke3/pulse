@@ -7,7 +7,7 @@ import { Mic } from './Mic';
 import { useItems } from './items';
 import { applyProposal, lastReadAt, readNow, unread } from './reader';
 import { useProposals, useThreads, type Proposal } from './threads';
-import { build } from './trailModel';
+import { build, dn, fmtD } from './trailModel';
 import { LevelBadge, TrailSheet, type Pick } from './TrailSheet';
 import type { TRow } from './threads';
 import { EMBER, INK, INK2, SEPIA, SKY, ago, todayStr } from './skins';
@@ -58,6 +58,12 @@ export const useAutoRead = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 };
 
+/** When a suggested new thing happened, once that is not simply "lately". */
+const span = (p: Proposal) => {
+  const x = p.payload; if (p.kind !== 'new' || typeof x.a !== 'string' || (!x.b && dn(todayStr()) - dn(x.a) < 21)) return '';
+  const yr = x.a.slice(0, 4) !== todayStr().slice(0, 4);
+  return typeof x.b === 'string' ? `${fmtD(dn(x.a), yr)} – ${fmtD(dn(x.b), yr)}` : fmtD(dn(x.a), yr);
+};
 const what = (p: Proposal, name: (id?: string | null) => string) => {
   const x = p.payload;
   if (p.kind === 'question') return { k: 'a question', t: String(x.text ?? '') };
@@ -104,7 +110,7 @@ export const Review = () => {
             <div key={p.id} style={{ padding: '14px 0', borderBottom: '1px solid rgba(43,50,71,.08)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: INK2 }}>
                 {lvl(p) && <LevelBadge k={lvl(p)!} />}
-                {p.kind !== 'question' && <i style={{ width: 8, height: 8, borderRadius: '50%', background: tone(p), opacity: .85 }} />}<span>{w.k}</span>
+                {p.kind !== 'question' && <i style={{ width: 8, height: 8, borderRadius: '50%', background: tone(p), opacity: .85 }} />}<span>{w.k}</span>{span(p) && <span style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>{span(p)}</span>}
               </div>
               <div className="serif" style={{ fontSize: 19, lineHeight: 1.25, color: INK, marginTop: 3 }}>{w.t}</div>
               {p.why && <div className="it" style={{ fontSize: 14, color: INK2, marginTop: 4, lineHeight: 1.4 }}>{p.why}</div>}
