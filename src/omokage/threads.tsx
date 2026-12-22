@@ -11,7 +11,7 @@ export interface TRow {
   id: string; kind: TKind; parent?: string | null; name: string; short?: string | null;
   a?: string | null; b?: string | null;            // yyyy-mm-dd; b null while ongoing
   w: number; tone: number;                         // weight 0..3, tone -1 draining .. 1 fueling
-  readings: Reading[]; quotes: Quote[]; rem: boolean; ord: number; voided_at?: string | null; updated_at?: string;
+  readings: Reading[]; quotes: Quote[]; rem: boolean; ord: number; quiet?: boolean; voided_at?: string | null; updated_at?: string;
 }
 export type PKind = 'new' | 'change' | 'end' | 'question';
 export type PStatus = 'open' | 'accepted' | 'edited' | 'dismissed' | 'auto';

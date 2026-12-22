@@ -90,6 +90,13 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
       <LevelBadge k={r.kind} />
       {arc && arc.id !== r.id && <button className="press" onClick={() => onPick({ kind: 'row', id: arc.id })} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: INK2, minHeight: 30 }}>in <LevelMark k="arc" s={14} />{arc.name}</button>}
       {r.rem && <span style={{ fontSize: 12, color: INK2 }}>remembered later</span>}
+      {(r.quiet || (r.quotes ?? []).length > 0 || ctx.length > 0) && (
+        <button className="press" onClick={() => { haptic(6); patch(r.id, { quiet: !r.quiet }); }} aria-label={r.quiet ? 'Show your words' : 'Hide your words'} aria-pressed={!!r.quiet}
+          style={{ width: 44, height: 44, margin: '-9px -12px -9px auto', display: 'grid', placeItems: 'center', color: INK2, opacity: r.quiet ? .8 : .4 }}>
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+            {r.quiet ? <path d="M2 8.5 C5 13, 15 13, 18 8.5 M5 11.5 L3.6 13.6 M10 12.2 V14.8 M15 11.5 L16.4 13.6" /> : <><path d="M2 10 C5 5, 15 5, 18 10 C15 15, 5 15, 2 10 Z" /><circle cx="10" cy="10" r="2.4" /></>}
+          </svg>
+        </button>)}
     </div>
     <input key={r.id} defaultValue={r.name} onBlur={e => { const v = e.target.value.trim(); if (v && v !== r.name) patch(r.id, { name: v }); }} aria-label="Name"
       style={{ ...inp, ...LEVEL[r.kind].title, width: '100%', lineHeight: 1.15, height: 'auto', margin: '8px 0 4px', padding: 0, border: 0, color: INK }} />
@@ -113,11 +120,11 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
       </div>
     )}
 
-    {(r.quotes ?? []).map((q, k) => (
+    {!r.quiet && (r.quotes ?? []).map((q, k) => (
       <blockquote key={k} className="it" style={{ margin: '14px 0 0', fontSize: 17, lineHeight: 1.45, color: INK }}>“{q.t}”<span style={{ display: 'block', fontStyle: 'normal', fontSize: 12, color: INK2, marginTop: 3 }}>{fmtD(dn(q.d), true)}</span></blockquote>
     ))}
 
-    {ctx.length > 0 && (
+    {!r.quiet && ctx.length > 0 && (
       <div style={{ marginTop: 18 }}>
         <div className="caps" style={{ marginBottom: 4 }}>{r.kind === 'spike' ? 'what you wrote that day' : 'from this stretch'}</div>
         {ctx.map(({ d, bits }) => (
