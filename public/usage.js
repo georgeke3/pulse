@@ -20,7 +20,7 @@
     try { q = JSON.parse(ls('usage_q') || '[]').slice(-40); } catch (e) {}
 
     var st = { req: 0, fail: 0, slow: 0, ff: [] };      // network stats for the current foreground segment
-    var shownAt = 0, lastHidden = 0, errs = 0, seenErr = {}, lastNav = '';
+    var shownAt = 0, lastHidden = 0, everOpen = false, hides = 0, errs = 0, seenErr = {}, lastNav = '';
     var standalone = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
 
     function add(k, p, t) { q.push({ k: k, t: t || now(), p: p || {} }); if (q.length > 60) q.shift(); }
@@ -58,6 +58,7 @@
 
     function opened(resume) {
       if (resume) sid = rid();
+      everOpen = true;
       shownAt = performance.now();
       var nt = ''; try { nt = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) {}
       add('open', { p: path(), sa: standalone, w: innerWidth, h: innerHeight, online: navigator.onLine !== false, resume: !!resume, nt: resume ? 'resume' : nt, ua: (navigator.userAgent.match(/(iPhone|iPad|Android|Macintosh|Windows)[^;)]*/) || [''])[0].slice(0, 40), gap: lastHidden ? Math.round((now() - lastHidden) / 1000) : 0 });
@@ -67,14 +68,14 @@
     // ---- wiring (all passive)
     var of = window.fetch;
     if (of) window.fetch = function (i) {
-      var t0 = performance.now(), u = '';
+      var t0 = performance.now(), h0 = hides, u = '';
       try { u = typeof i === 'string' ? i : (i && i.url) || String(i); } catch (e) {}
       var p = of.apply(this, arguments);
       try {
         if (u.indexOf('/app-events') < 0) {
           st.req++;
           var bad = function () { st.fail++; try { var a = new URL(u, location.href); if (st.ff.length < 3) st.ff.push(a.pathname.slice(0, 50)); } catch (e) {} };
-          p.then(function (r) { var d = performance.now() - t0; if (d > st.slow) st.slow = d; if (r && r.status >= 500) bad(); }, bad);
+          p.then(function (r) { var d = performance.now() - t0; if (h0 === hides && d > st.slow) st.slow = d; /* a request that slept with the phone is not slow */ if (r && r.status >= 500) bad(); }, bad);
         }
       } catch (e) {}
       return p;
@@ -99,8 +100,8 @@
     addEventListener('offline', function () { add('net', { on: false }); });
 
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden') { segment('hide'); lastHidden = now(); send(true); }
-      else if (!shownAt) { if (lastHidden && now() - lastHidden > 30 * 60 * 1000) opened(true); else shownAt = performance.now(); }
+      if (document.visibilityState === 'hidden') { hides++; segment('hide'); lastHidden = now(); send(true); }
+      else if (!shownAt) { if (!everOpen) opened(false); /* iOS started it in the background: this is the real open */ else if (lastHidden && now() - lastHidden > 30 * 60 * 1000) opened(true); else shownAt = performance.now(); }
     });
     addEventListener('pagehide', function () { segment('hide'); lastHidden = now(); send(true); });
     setInterval(function () { if (document.visibilityState === 'visible' && shownAt) { segment('beat'); send(false); } }, 180000);
@@ -116,7 +117,7 @@
       setTimeout(function () {
         try {
           var n = performance.getEntriesByType('navigation')[0] || {}, fcp = (performance.getEntriesByName('first-contentful-paint')[0] || {}).startTime;
-          add('load', { ttfb: Math.round(n.responseStart || 0), dcl: Math.round(n.domContentLoadedEventEnd || 0), load: Math.round(n.loadEventEnd || 0), fcp: Math.round(fcp || 0), size: Math.round((n.transferSize || 0) / 1024), sa: standalone });
+          add('load', { ttfb: Math.round(n.responseStart || 0), dcl: Math.round(n.domContentLoadedEventEnd || 0), load: Math.round(n.loadEventEnd || 0), fcp: Math.round(fcp || 0), size: Math.round((n.transferSize || 0) / 1024), sa: standalone, bg: !everOpen });
         } catch (e) {}
         idle(function () { send(false); });
       }, 2500);
