@@ -41,6 +41,13 @@ const AboutPick = ({ v, set }: { v: About; set: (a: About) => void }) => {
   );
 };
 
+/** The feed's day headings: "3 days ago" while that means something, then the date. */
+const group = (at: string) => {
+  const d = dstr(new Date(at)), w = ago(d);
+  if (/^(today|yesterday|\d+ days ago)$/.test(w)) return w;
+  return fromDstr(d).toLocaleDateString('en', { month: 'short', day: 'numeric', ...(d.slice(0, 4) === todayStr().slice(0, 4) ? {} : { year: 'numeric' }) });
+};
+
 const WHEN = /\b(last night|yesterday|this (week|weekend|morning)|past (few|couple|two|three) (days|weeks)|on (mon|tues|wednes|thurs|fri|satur|sun)day|(mon|tues|wednes|thurs|fri|satur|sun)day|the other day|all week|since|weekend)\b/i;
 /** Ask the small model what day or span a dump is about, from the words and the moment it was written. */
 const guessAbout = async (text: string): Promise<About | null> => {
@@ -66,7 +73,8 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
   const [burst, setBurst] = useState({ k: 0, n: 0 });
   const today = todayStr(), td = state.days[today], nq = state.config.daily_questions.length, answered = Object.keys(td?.answers ?? {}).length;
   const pulseDue = isPulseDay(today) && answered < nq;
-  const recent = useMemo(() => items.filter(i => i.kind === 'dump').sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60), [items]);
+  const recent = useMemo(() => items.filter(i => i.kind === 'dump').sort((a, b) => b.at.localeCompare(a.at)), [items]);
+  const [upTo, setUpTo] = useState(60);   // the feed goes back years: draw more as he scrolls
   const cur = edit && edit !== 'new' ? items.find(i => i.id === edit) : undefined;
   useEffect(() => { setPicked(false); if (edit === 'new') setAbout({ from: todayStr() }); else if (cur) setAbout({ from: cur.day, to: (cur.meta?.to as string) || undefined }); }, [edit]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -97,11 +105,11 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
         <button className="it press" onClick={() => { haptic(4); setShowToday(true); }} style={{ fontSize: 18, color: showToday ? INK : INK2, opacity: showToday ? 1 : .7 }}>Today{todo.open.length > 0 ? ` · ${todo.open.length}` : ''}</button>
       </div>
 
-      <div className="scroll grow" style={{ margin: '-14px -24px 0', padding: '14px 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 64px), transparent)' }}>
+      <div className="scroll grow" onScroll={e => { const t = e.currentTarget; if (!showToday && upTo < recent.length && t.scrollHeight - t.scrollTop - t.clientHeight < 900) setUpTo(k => k + 60); }} style={{ margin: '-14px -24px 0', padding: '14px 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 64px), transparent)' }}>
         {showToday && <TodayList todo={todo} />}
         {!showToday && recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
-        {!showToday && recent.map((i, n) => {
-          const when = ago(dstr(new Date(i.at))), prev = n > 0 ? ago(dstr(new Date(recent[n - 1].at))) : null, next = recent[n + 1] ? ago(dstr(new Date(recent[n + 1].at))) : null;
+        {!showToday && recent.slice(0, upTo).map((i, n) => {
+          const when = group(i.at), prev = n > 0 ? group(recent[n - 1].at) : null, next = recent[n + 1] ? group(recent[n + 1].at) : null;
           const body = i.body.trim(), cut = body.search(/(?<=[.!?])\s|\n/), head = cut > 0 && cut <= 90 ? body.slice(0, cut) : body.length > 90 ? body.slice(0, body.lastIndexOf(' ', 90) > 20 ? body.lastIndexOf(' ', 90) : 90) : body;
           const rest = body.slice(head.length).trim();
           const about = (i.day !== dstr(new Date(Date.parse(i.at) - getCutoff() * 36e5)) || i.meta?.to) ? aboutWords({ from: i.day, to: i.meta?.to as string | undefined }) : '';
