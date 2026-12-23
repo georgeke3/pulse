@@ -4,7 +4,7 @@ import { useApp } from '../store';
 import type { Event } from '../types';
 import { TabMark } from "./Sym";
 import { Art, evOrder, evStart } from './Instances';
-import { useItems } from './items';
+import { srcOf, useItems } from './items';
 import { loadOf, sideTotal, heat } from './load';
 import { isStim } from './special';
 import { parse, pulseWord } from './Pulse';
@@ -71,7 +71,8 @@ export const DayFull = ({ day, go, onPulse, focus }: { day: string; go: (m: Mode
   const strong = names.filter((_, k) => qv[k] === hi && hi > 0), gentle = names.filter((_, k) => qv[k] === lo && lo < hi);
   const note = sd?.note?.trim() ?? '', ans = answers.filter(a => a.day === day);
   const fut = items.filter(i => i.kind === 'future' && i.board !== '__trash' && i.day === day);
-  const empty = !stim.length && !wins.length && !thanks.length && !slept && !note && !ans.length && !fut.length && avg === null;
+  const dumps = items.filter(i => i.kind === 'dump' && i.body.trim() && (i.day === day || (i.meta?.to && i.day <= day && day <= String(i.meta.to)))).sort((a, b) => a.at.localeCompare(b.at));
+  const empty = !dumps.length && !stim.length && !wins.length && !thanks.length && !slept && !note && !ans.length && !fut.length && avg === null;
   return (
     <div className="screen" style={{ paddingBottom: 12, touchAction: 'pan-y' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingBottom: 4 }}>
@@ -148,6 +149,11 @@ export const DayFull = ({ day, go, onPulse, focus }: { day: string; go: (m: Mode
           </Sec>
         )}
         {note && <Sec t="the day, told"><div className="it" style={{ fontSize: 16, lineHeight: 1.55, color: '#3A4156', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{note}</div></Sec>}
+        {dumps.length > 0 && <Sec t="dumped">{dumps.map((i, n) => (
+          <div key={i.id} style={{ padding: n ? '12px 0 0' : 0, marginTop: n ? 12 : 0, borderTop: n ? '1px solid rgba(43,50,71,.08)' : 0 }}>
+            {srcOf(i) && <span style={{ display: 'block', fontSize: 11.5, color: '#9A7A35', marginBottom: 2 }}>{[srcOf(i), i.title].filter(Boolean).join(' · ')}</span>}
+            <div className="it" style={{ fontSize: 16, lineHeight: 1.55, color: '#3A4156', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{i.body.trim()}</div>
+          </div>))}</Sec>}
         {ans.length > 0 && (
           <Sec t="asked & answered" id="answers" more={{ label: 'all in Past', act: () => go('past') }}>
             {ans.map(a => (

@@ -1,6 +1,7 @@
 // The half sheet that opens from the trail: read what a stretch was (your own lines), and reshape it by hand —
 // rename, re-date, set weight and tone, add a chapter, remove. Removing archives (voided_at); nothing is hard-deleted.
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../store';
 import { isStim } from './special';
 import { srcOf, useItems } from './items';
@@ -42,15 +43,16 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
   useEffect(() => { setSure(false); }, [pick.id]);
   useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 3000); return () => clearTimeout(t); }, [sure]);
 
-  const wrap = (body: React.ReactNode) => (
+  // on the shell itself, above the tab bar and the header
+  const wrap = (body: React.ReactNode) => createPortal(
     <>
       <div onPointerDown={onClose} style={{ position: 'fixed', inset: 0, zIndex: 19 }} />
-      <div className="scroll" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, maxWidth: 520, margin: '0 auto', zIndex: 20, maxHeight: '72vh', overflowY: 'auto', background: 'rgba(255,255,255,.97)', borderRadius: '20px 20px 0 0', boxShadow: '0 -10px 40px rgba(43,50,71,.16)', padding: '10px 22px calc(var(--bot) + 18px)', animation: 'enter .3s var(--ease)' }}>
+      <div className="scroll" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, maxWidth: 520, margin: '0 auto', zIndex: 20, maxHeight: '72vh', overflowY: 'auto', background: '#fff', borderRadius: '20px 20px 0 0', boxShadow: '0 -10px 40px rgba(43,50,71,.16)', padding: '10px 22px calc(var(--bot) + 18px)', animation: 'enter .3s var(--ease)' }}>
         <div style={{ width: 38, height: 4, borderRadius: 2, background: 'rgba(43,50,71,.18)', margin: '0 auto 12px' }} />
         {body}
       </div>
-    </>
-  );
+    </>,
+    document.querySelector('.omk') ?? document.body);
 
   if (pick.kind === 'item') {
     const it = items.find(i => i.id === pick.id); if (!it) return null;
@@ -76,7 +78,7 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
     onPick({ kind: 'row', id });
   };
   const ctx = useMemo(() => {
-    if (r.kind === 'spike') return r.a ? [{ d: r.a, bits: dayBits(r.a, state.days, items) }] : [];
+    if (r.kind === 'spike') return r.a ? [{ d: r.a, bits: dayBits(r.a, state.days, items) }].filter(x => x.bits.length) : [];
     if (r.kind !== 'chapter' && r.kind !== 'thread' || !r.a) return [];
     const end = r.b ?? todayStr(), ds0: string[] = [];
     for (const d of Object.keys(state.days)) if (d >= r.a && d <= end) ds0.push(d);
@@ -154,7 +156,7 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
     )}
 
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}>
-      {pick.day && pick.day <= todayStr() ? <button className="press" onClick={() => onDay(pick.day!)} style={{ fontSize: 14, color: INK2, minHeight: 40 }}>Open {fmtD(dn(pick.day))} ›</button> : <span />}
+      {pick.day && pick.day <= todayStr() && hasDay(pick.day, state.days, items) ? <button className="press" onClick={() => onDay(pick.day!)} style={{ fontSize: 14, color: INK2, minHeight: 40 }}>Open {fmtD(dn(pick.day))} ›</button> : <span />}
       <button className="press" onClick={remove} style={{ fontSize: 14, minHeight: 40, color: sure ? '#B5483A' : INK2 }}>{sure ? 'Tap again to remove' : 'Remove'}</button>
     </div>
   </>);
@@ -169,6 +171,10 @@ const dayBits = (d: string, days: ReturnType<typeof useApp>['state']['days'], it
   for (const e of v?.events ?? []) if (isStim(e.type) && e.notes?.trim()) out.push({ k: e.category, t: e.notes.trim() });
   return out;
 };
+
+/** Whether the day page would have anything on it. */
+const hasDay = (d: string, days: ReturnType<typeof useApp>['state']['days'], items: ReturnType<typeof useItems>['items']) =>
+  !!days[d]?.events.length || Object.keys(days[d]?.answers ?? {}).length > 0 || dayBits(d, days, items).length > 0;
 
 const inp: React.CSSProperties = { background: 'transparent', border: 0, borderBottom: '1px solid rgba(43,50,71,.14)', borderRadius: 0, fontSize: 15, color: INK, height: 36, outline: 0, fontFamily: 'inherit' };
 const Row = ({ k, children }: { k: string; children: React.ReactNode }) => (

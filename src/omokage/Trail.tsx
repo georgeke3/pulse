@@ -10,6 +10,10 @@ import { useThreads, type TRow } from './threads';
 import { arcLvl, build, chLvl, dn, ds, fmtD, ss, thLvl, type Model } from './trailModel';
 import { TrailSheet, type Pick } from './TrailSheet';
 import { INK2, todayStr } from './skins';
+import { entryNow, useNavState } from './nav';
+
+/** Where the trail was looking, kept per history step: going back lands on the same stretch at the same zoom. */
+const camAt = new WeakMap<object, { cen: number; ppd: number }>();
 
 const E = [208, 122, 85], G = [156, 160, 174], S = [111, 143, 181];
 const col = (t: number, a: number) => { const k = Math.max(-1, Math.min(1, t)), A = k < 0 ? E : S, f = Math.abs(k); return `rgba(${G.map((v, j) => Math.round(v + (A[j] - v) * f)).join(',')},${a})`; };
@@ -51,7 +55,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
   const [lvl, setLvl] = useState(1);
   const [pulseOn, setPulseOn] = useState(() => { try { return localStorage.getItem(PKEY) !== '0'; } catch { return true; } });
   const pulseRef = useRef(pulseOn); pulseRef.current = pulseOn;
-  const [pick, setPick] = useState<Pick | null>(null);
+  const [pick, setPick] = useNavState<Pick | null>('home.pick', null, 'replace');   // part of the view, so back reopens the sheet you left from
   const api = useRef<{ cycle: () => void; fly: (a: number, b: number) => void; today: () => void } | null>(null);
   const [away, setAway] = useState(false);
 
@@ -68,6 +72,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
     cen = fitNow();
     const minP = () => W / Math.max(60, M().now + 40 - M().first), maxP = 46;
     const clampCen = () => { const half = W * .5 / ppd, far = Math.max(M().now + 60, ...M().dests.map(o => o.d + 30)); cen = Math.max(M().first - half * .6, Math.min(far - half * .4, cen)); };
+    { const was = camAt.get(entryNow()); if (was) { ppd = Math.max(minP(), Math.min(maxP, was.ppd)); cen = was.cen; clampCen(); } }
     const mixA = () => ss(1.4, 2.4, ppd), mixT = () => ss(7, 11, ppd);
     const level = () => (ppd < 1.9 ? 0 : ppd < 9 ? 1 : 2);
     let shownLvl = 1;
@@ -226,7 +231,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
       const dt = Math.min(.05, (t - last) / 1000); last = t; tsec += dt;
       if (anim) { const k = Math.min(1, (t - anim.t0) / anim.ms), e = 1 - Math.pow(1 - k, 3); ppd = anim.p0 + (anim.p1 - anim.p0) * e; cen = anim.c0 + (anim.c1 - anim.c0) * e; if (k >= 1) anim = null; syncLvl(); }
       else if (Math.abs(vel) > .02 && !drag) { cen -= vel * dt * 60 / ppd; vel *= Math.pow(.92, dt * 60); clampCen(); }
-      if (W > 0) { draw(); const nx = X(M().now), aw = nx < W * .55 || nx > W * .97; if (aw !== awayNow) { awayNow = aw; setAway(aw); } }
+      if (W > 0) { draw(); syncLvl(); camAt.set(entryNow(), { cen, ppd }); const nx = X(M().now), aw = nx < W * .55 || nx > W * .97; if (aw !== awayNow) { awayNow = aw; setAway(aw); } }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -301,7 +306,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
       </HdrSlot>
       <canvas ref={cv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none', display: 'block' }} />
       {away && <button className="press" onClick={() => api.current?.today()} style={{ position: 'absolute', right: 14, bottom: pulseOn ? 82 : 44, height: 36, padding: '0 16px', borderRadius: 18, fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 14, color: '#2B3247', background: 'rgba(255,255,255,.94)', boxShadow: '0 0 0 1px rgba(200,161,90,.5), 0 6px 16px rgba(43,50,71,.12)', zIndex: 2 }}>today</button>}
-      {pick && <TrailSheet pick={pick} model={model} onClose={() => setPick(null)} onPick={setPick} onFly={(a, b) => { setPick(null); api.current?.fly(a, b); }} onDay={d => { setPick(null); onDay(d); }} />}
+      {pick && <TrailSheet pick={pick} model={model} onClose={() => setPick(null)} onPick={setPick} onFly={(a, b) => { setPick(null); api.current?.fly(a, b); }} onDay={onDay} />}
     </div>
   );
 };
