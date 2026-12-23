@@ -300,7 +300,7 @@ export const Future = () => {
   const [catView, setCatView] = useNavState<Cat | 'unsorted' | null>('future.cat', null);
   const [boardF, setBoardF] = useState<string | null>(null);
   useEffect(() => { setBoardF(null); }, [catView]);
-  const cur = useCuratedCount();
+  const cur = useCuratedCount(!!curated);   // count again when the queue closes, since he may have kept or passed something
   const [pre, setPre] = useState<ImgRef[]>([]);
   const [sel, setSel] = useState<Set<string> | null>(null);
   const [naming, setNaming] = useState<null | 'new' | 'from-sel' | 'rename'>(null);
@@ -467,7 +467,7 @@ export const Future = () => {
             <span style={{ fontSize: 18, opacity: .7 }}>›</span>
           </button>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-            {CATS.map(c => { const n = inCat(c.k).length, l = lead(c.k);
+            {CATS.map(c => { const n = inCat(c.k).length + cur.kept.filter(p => p.category === c.k).length, l = lead(c.k);
               return (
                 <button key={c.k} className="press" onClick={() => { haptic(6); setCatView(c.k); }} aria-label={`${c.label}, ${n}`} style={{ height: 126, borderRadius: 18, padding: 14, background: c.hue, textAlign: 'left', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxShadow: '0 0 0 1px rgba(43,50,71,.06)' }}>
                   <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span className="serif" style={{ fontSize: 20 }}>{c.label}</span><span style={{ fontSize: 13, color: INK2 }}>{n || ''}</span></span>
@@ -492,6 +492,7 @@ export const Future = () => {
     const unsortedView = catView === 'unsorted';
     const def = CATS.find(c => c.k === catView);
     let rows = unsortedView ? unsorted : inCat(catView as Cat);
+    const pages = cur.kept.filter(p => p.category === catView);
     const boards: string[] = Array.from(new Set<string>(rows.map(i => parentOf(i)).filter(b => b !== ROOT && b !== INBOX)));
     if (boardF) rows = rows.filter(i => parentOf(i) === boardF);
     rows = catView === 'plan' ? [...rows].sort((a, b) => (String(a.meta?.when ?? '9999')).localeCompare(String(b.meta?.when ?? '9999'))) : [...rows].sort((a, b) => b.at.localeCompare(a.at));
@@ -500,14 +501,18 @@ export const Future = () => {
         <Decor />
         <div style={{ position: 'relative', display: 'flex', alignItems: 'baseline', gap: 10, paddingBottom: 6, paddingTop: 8 }}>
           <button className="serif press" onClick={() => setCatView(null)} style={{ fontSize: 26, lineHeight: 1.15, textAlign: 'left', flex: 1 }}>{unsortedView ? 'No category' : def!.label}</button>
-          <span className="caps">{rows.length}</span>
+          <span className="caps">{rows.length + pages.length}</span>
         </div>
         {boards.length > 1 && <div className="scroll" style={{ position: 'relative', display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -24px', padding: '2px 24px 8px' }}>
           <button className={`chip press ${boardF ? '' : 'on'}`} style={{ height: 32, flex: 'none' }} onClick={() => setBoardF(null)}>All</button>
           {boards.map(b => <button key={b} className={`chip press ${boardF === b ? 'on' : ''}`} style={{ height: 32, flex: 'none' }} onClick={() => setBoardF(boardF === b ? null : b)}>{nameOf(b, byId)}</button>)}
         </div>}
         <div ref={keepScroll(`future:cat:${catView}`)} className="scroll grow" style={{ position: 'relative', margin: '0 -24px -12px', padding: '6px 24px 104px', WebkitMaskImage: FADE, maskImage: FADE }}>
-          {rows.length === 0 && <div className="it mute" style={{ textAlign: 'center', marginTop: 48, fontSize: 15 }}>{unsortedView ? 'Everything has a category.' : 'Nothing here yet. Open an artifact or capsule and choose a category.'}</div>}
+          {rows.length + pages.length === 0 && <div className="it mute" style={{ textAlign: 'center', marginTop: 48, fontSize: 15 }}>{unsortedView ? 'Everything has a category.' : 'Nothing here yet. Open an artifact or capsule and choose a category.'}</div>}
+          {!boardF && pages.map(p => (
+            <button key={p.id} className="press" onClick={() => { haptic(6); setCurated(p.id); }} style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '13px 14px', marginBottom: 8, borderRadius: 14, background: 'rgba(255,251,241,.9)', boxShadow: '0 0 0 1px rgba(176,138,100,.45)' }}>
+              <span className="serif" style={{ flex: 1, minWidth: 0, fontSize: 17, lineHeight: 1.25 }}>{p.title}</span><span style={{ color: INK2 }}>›</span>
+            </button>))}
           {rows.map(i => { const w = typeof i.meta?.when === 'string' ? String(i.meta.when) : '', cids = pagesIn(i.id), par = parentOf(i);
             return (
               <div key={i.id} style={{ display: 'flex', alignItems: 'stretch', gap: 8, marginBottom: 8 }}>

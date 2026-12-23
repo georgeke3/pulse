@@ -21,6 +21,9 @@ const frameEl = () => {
 };
 export const preloadCurated = () => { frameEl(); };
 interface Entry { id: string; title: string; category: string; version: number; item?: string }
+/** a page made from chats: its content is a private row (pages/<id>), since public/curator can be read by anyone */
+interface Page { off?: boolean; meta?: { title: string; category: string; version?: number } }
+export interface KeptPage { id: string; title: string; category: string }
 
 const load = async (): Promise<Rows> => {
   if (!cloud) return {};
@@ -29,24 +32,28 @@ const load = async (): Promise<Rows> => {
 };
 
 /** How many curated pages are waiting for a look (new or updated). */
-export const useCuratedCount = () => {
+export const useCuratedCount = (tick?: unknown) => {
   const s = useCloudSession();
+  const [kept, setKept] = useState<KeptPage[]>([]);
   const [n, setN] = useState(0), [has, setHas] = useState(false), [map, setMap] = useState<Map<string, string>>(new Map());
   useEffect(() => {
     let dead = false;
     (async () => {
       try {
         preloadCurated();
-        const list = (await (await fetch('/curator/manifest.json', { cache: 'no-store' })).json()) as Entry[];
+        const files = (await (await fetch('/curator/manifest.json', { cache: 'no-store' })).json()) as Entry[];
         const rows = await load();
         if (dead) return;
+        const made: Entry[] = Object.entries(rows).filter(([p, d]) => p.startsWith('pages/') && (d as Page)?.meta && !(d as Page).off).map(([p, d]) => { const m = (d as Page).meta!; return { id: p.slice(6), title: m.title, category: m.category, version: m.version ?? 1 }; });
+        const list = [...made, ...files];
+        setKept(made.filter(e => (rows[`dossiers/${e.id}`] as { status?: string } | undefined)?.status === 'kept'));
         setHas(list.length > 0); setMap(new Map(list.filter(e => e.item).map(e => [e.item!, e.id])));
         setN(list.filter(e => { const st = (rows[`dossiers/${e.id}`] as { status?: string } | undefined)?.status; return !st || st === 'proposed' || st === 'revised'; }).length);
       } catch { /* offline: no bar */ }
     })();
     return () => { dead = true; };
-  }, [s?.user.id]);
-  return { n, has, map };
+  }, [s?.user.id, tick]);
+  return { n, has, map, kept };
 };
 
 export const Curated = ({ onClose, focus, only, onOpenItem }: { onClose: () => void; focus?: string; only?: string[]; onOpenItem?: (id: string) => void }) => {

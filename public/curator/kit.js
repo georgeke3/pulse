@@ -102,7 +102,7 @@
     const send = (m) => window.parent.postMessage(Object.assign({ kit: 1 }, m), location.origin);
     window.addEventListener('message', (e) => {
       const m = e.data; if (e.source !== window.parent || !m || !m.kit) return;
-      if (m.rows) { rows = m.rows; regs.forEach((r) => r.fire()); }
+      if (m.rows) { rows = m.rows; if (K.syncPages) K.syncPages(rows).forEach((id) => K.watch && K.watch(id)); regs.forEach((r) => r.fire()); }
       if (m.show) { K.only = m.show.only && m.show.only.length ? m.show.only : null; K.focused = !!m.show.focus; const hh = m.show.focus ? 'doss-' + m.show.focus : ''; closeSheet(); if (location.hash.replace('#', '') !== hh) location.hash = hh; else render(); }
       if (m.dict && dictH[m.dict.type]) dictH[m.dict.type]({ text: m.dict.text, state: m.dict.state });
     });
@@ -140,11 +140,14 @@
     S.db = db; S.live = true; S.meta = {}; S.fb = {}; S.runs = {}; S.state = {};
     const feed = (path, fn) => { try { db.collection(path).onSnapshot((snap) => { fn(snap.docs.map((d) => [d.id, d.data()])); poke(); }, () => {}); } catch {} };
     feed('dossiers', (rows) => { rows.forEach(([id, d]) => { S.meta[id] = d; }); });
-    K.order.forEach((id) => {
+    const watched = new Set();
+    K.watch = (id) => {
+      if (watched.has(id)) return; watched.add(id);
       feed('dossiers/' + id + '/feedback', (rows) => { S.fb[id] = Object.fromEntries(rows); });
       feed('dossiers/' + id + '/runs', (rows) => { S.runs[id] = Object.fromEntries(rows); });
       feed('dossiers/' + id + '/state', (rows) => { const m = rows.find((r) => r[0] === 'main'); if (m) S.state[id] = m[1]; });
-    });
+    };
+    K.order.forEach(K.watch);
   }
 
   /* ---------- dictation ---------- */
