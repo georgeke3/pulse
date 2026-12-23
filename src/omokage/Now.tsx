@@ -66,7 +66,9 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
   const { state } = useApp();
   const { items, add, update, remove } = useItems();
   const [edit, setEdit] = useNavState<string | 'new' | null>('present.dump', null);
-  const [showToday, setShowToday] = useNavState<boolean>('present.today', false, 'replace');
+  // the to-do list is the default; the key marks the other tab, since nav treats an unset key and `false` as the same
+  const [showDump, setShowDump] = useNavState<boolean>('present.feed', false, 'replace');
+  const showToday = !showDump;
   const todo = useDayTodos();
   const [about, setAbout] = useState<About>({ from: todayStr() });
   const [picked, setPicked] = useState(false);
@@ -101,8 +103,8 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
       )}
 
       <div style={{ display: 'flex', gap: 22, alignItems: 'baseline', padding: '0 0 8px' }}>
-        <button className="it press" onClick={() => { haptic(4); setShowToday(false); }} style={{ fontSize: 18, color: showToday ? INK2 : INK, opacity: showToday ? .7 : 1 }}>Dump</button>
-        <button className="it press" onClick={() => { haptic(4); setShowToday(true); }} style={{ fontSize: 18, color: showToday ? INK : INK2, opacity: showToday ? 1 : .7 }}>Today{todo.open.length > 0 ? ` · ${todo.open.length}` : ''}</button>
+        <button className="it press" onClick={() => { haptic(4); setShowDump(false); }} style={{ fontSize: 18, color: showToday ? INK : INK2, opacity: showToday ? 1 : .7 }}>Today{todo.open.length > 0 ? ` · ${todo.open.length}` : ''}</button>
+        <button className="it press" onClick={() => { haptic(4); setShowDump(true); }} style={{ fontSize: 18, color: showToday ? INK2 : INK, opacity: showToday ? .7 : 1 }}>Dump</button>
       </div>
 
       <div className="scroll grow" onScroll={e => { const t = e.currentTarget; if (!showToday && upTo < recent.length && t.scrollHeight - t.scrollTop - t.clientHeight < 900) setUpTo(k => k + 60); }} style={{ margin: '-14px -24px 0', padding: '14px 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 64px), transparent)' }}>
