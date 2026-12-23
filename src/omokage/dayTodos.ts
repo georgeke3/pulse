@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cloud, useCloudSession } from '../cloudClient';
 import { todayStr } from './skins';
 
-export interface DayTodo { id: string; title: string; kind: 'today' | 'daily' | 'upcoming'; on_day: string | null; done_on: string | null; done_days: string[]; due_day: string | null; weekday?: number | null; created_at: string }
+export interface DayTodo { id: string; title: string; kind: 'today' | 'daily' | 'upcoming'; on_day: string | null; done_on: string | null; done_days: string[]; due_day: string | null; weekday?: number | null; notes?: Record<string, string>; created_at: string }
 export interface Row extends DayTodo { done: boolean; from: string | null }
 
 const KEY = 'omokage_daytodos_v1';
@@ -40,8 +40,8 @@ export const useDayTodos = () => {
     let dead = false;
     const run = async () => {
       try {
-        const r = (await cl.request('GET', 'omokage_todos', { query: { select: 'id,title,kind,on_day,done_on,done_days,due_day,weekday,created_at', voided_at: 'is.null', limit: '500' } })) as DayTodo[] | null;
-        if (!dead && r) setRows(r.map(x => ({ ...x, done_days: x.done_days ?? [], due_day: x.due_day ?? null })));
+        const r = (await cl.request('GET', 'omokage_todos', { query: { select: 'id,title,kind,on_day,done_on,done_days,due_day,weekday,notes,created_at', voided_at: 'is.null', limit: '500' } })) as DayTodo[] | null;
+        if (!dead && r) setRows(r.map(x => ({ ...x, done_days: x.done_days ?? [], due_day: x.due_day ?? null, notes: x.notes ?? {} })));
       } catch (e) { console.error('daytodos sync', e); }
     };
     void run();
@@ -61,6 +61,18 @@ export const useDayTodos = () => {
     const t = todayStr();
     if (r.kind === 'daily') save({ ...r, done_days: r.done_days.includes(t) ? r.done_days.filter(d => d !== t) : [...r.done_days, t] });
     else save({ ...r, done_on: r.done_on === t ? null : t });
+  }, [save]);
+  /** Check it off if it is not already (never unchecks). */
+  const check = useCallback((id: string) => {
+    const r = ref.current.find(x => x.id === id), t = todayStr(); if (!r) return;
+    if (r.kind === 'daily' ? !r.done_days.includes(t) : r.done_on !== t) toggle(id);
+  }, [toggle]);
+  /** What he did, kept per day (a daily item gets one for each day). An empty text takes it away. */
+  const note = useCallback((id: string, next: (was: string | undefined) => string, day = todayStr()) => {
+    const r = ref.current.find(x => x.id === id); if (!r) return;
+    const notes = { ...(r.notes ?? {}) }, text = next(notes[day]).trim();
+    if (text) notes[day] = text; else delete notes[day];
+    save({ ...r, notes });
   }, [save]);
   const pull = useCallback((id: string) => {
     const r = ref.current.find(x => x.id === id); if (!r) return;
@@ -97,5 +109,5 @@ export const useDayTodos = () => {
 
   const t = todayStr();
   const p = useMemo(() => plan(rows, t), [rows, t]);
-  return { ...p, toggle, pull, unpull, change, add, archive };
+  return { ...p, toggle, check, note, pull, unpull, change, add, archive };
 };

@@ -170,6 +170,7 @@ export const dictationActive = () => S.phase !== 'idle';
 /** For Save: stops a live recording (or waits for the one being transcribed) and returns its text, claiming it so no one else inserts it too. */
 export async function flushDictation(): Promise<string> {
   const c = cur; if (!c) return '';
+  if (S.owner?.startsWith('todo:')) return '';          // a note being said on the Today list is not this sheet's text
   if (claimed.has(c.job.id)) return '';
   claimed.add(c.job.id);
   if (c.rec.state === 'recording') stopDictation();

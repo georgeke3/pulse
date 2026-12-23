@@ -14,6 +14,7 @@ import { Sym } from './Sym';
 import { Typing } from './Typing';
 import { useDayTodos } from './dayTodos';
 import { TodayList } from './TodayList';
+import { DoneNoteBar, useDoneNote } from './doneNote';
 import { useNavState } from './nav';
 import { GOLD, INK, INK2, SKY, ago, dayNow, dstr, fromDstr, getCutoff, todayStr } from './skins';
 
@@ -70,6 +71,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
   const [showDump, setShowDump] = useNavState<boolean>('present.feed', false, 'replace');
   const showToday = !showDump;
   const todo = useDayTodos();
+  const doneNote = useDoneNote(todo);
   const [about, setAbout] = useState<About>({ from: todayStr() });
   const [picked, setPicked] = useState(false);
   const [burst, setBurst] = useState({ k: 0, n: 0 });
@@ -108,7 +110,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
       </div>
 
       <div className="scroll grow" onScroll={e => { const t = e.currentTarget; if (!showToday && upTo < recent.length && t.scrollHeight - t.scrollTop - t.clientHeight < 900) setUpTo(k => k + 60); }} style={{ margin: '-14px -24px 0', padding: '14px 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 64px), transparent)' }}>
-        {showToday && <TodayList todo={todo} />}
+        {showToday && <TodayList todo={todo} say={doneNote} />}
         {!showToday && recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
         {!showToday && recent.slice(0, upTo).map((i, n) => {
           const when = group(i.at), prev = n > 0 ? group(recent[n - 1].at) : null, next = recent[n + 1] ? group(recent[n + 1].at) : null;
@@ -135,6 +137,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
       </div>
 
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '14px 0 6px' }}>
+        <DoneNoteBar n={doneNote} />
         <button className="press" onClick={onCircles} style={{ position: 'absolute', left: 0, bottom: 10, fontSize: 13, color: INK2, padding: '8px 0', fontFamily: 'var(--serif)', fontStyle: 'italic' }}>circles</button>
         <button className="press" aria-label="Dump" onClick={() => { haptic(10); setEdit('new'); }}
           style={{ position: 'relative', width: 112, height: 112, borderRadius: '50%', background: 'radial-gradient(circle at 40% 35%, #fff 0%, #F4F1EA 60%, #EAE4D6 100%)', boxShadow: '0 0 0 1px rgba(43,50,71,.10), 0 14px 34px rgba(43,50,71,.14), inset 0 -6px 14px rgba(200,161,90,.16)', display: 'grid', placeItems: 'center' }}>
