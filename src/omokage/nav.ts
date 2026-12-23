@@ -99,6 +99,7 @@ export const describe = (v: View): string => {
   const m = v.mode as Mode;
   if (m === 'past' && v['past.screen'] === 'questions') return 'Questions';
   if (m === 'past' && v['past.screen'] === 'history') return 'Past answers';
+  if (m === 'past' && v['past.screen'] === 'nuggets') return 'Nuggets';
   if (m === 'future' && v['future.allPhotos']) return 'Photos';
   if (m === 'future' && v['future.board']) return navLabels.get(String(v['future.board'])) ?? String(v['future.board']);
   if (m === 'present' && v['present.pday']) return dayName(String(v['present.pday']));

@@ -3,6 +3,7 @@ import { keepScroll } from './scrollKeep';
 import { useEffect, useMemo, useState } from 'react';
 import { Fly, Pencil } from './Art';
 import { Review } from './Review';
+import { Nuggets, useNuggets } from './Nuggets';
 import { reviewDue, useProposals } from './threads';
 import { useItems } from './items';
 import { useNavState } from './nav';
@@ -195,8 +196,9 @@ export const Past = () => {
   const mainAns = tonight ? todays.find(a => a.qid === tonight.id) : undefined;
   const others = todays.filter(a => a.qid !== tonight?.id);
   const [w, setW] = useNavState<Writing | null>('past.w', null);
-  const [screen, setScreen] = useNavState<'main' | 'questions' | 'history' | 'review'>('past.screen', 'main');
+  const [screen, setScreen] = useNavState<'main' | 'questions' | 'history' | 'review' | 'nuggets'>('past.screen', 'main');
   const { open: openP } = useProposals(), rvDue = reviewDue(openP);
+  const nuggets = useNuggets();
   const recent = answers.find(a => a.day < today);
 
   const write = (q: string, existing?: Answer) => setW({ q, existing });
@@ -216,6 +218,7 @@ export const Past = () => {
 
   if (screen === 'questions') return <><Questions answeredToday={answeredToday} seen={seen} onPick={q => writeQ(q)} />{sheet}</>;
   if (screen === 'review') return <Review />;
+  if (screen === 'nuggets') return <Nuggets list={nuggets} />;
   if (screen === 'history') return <><History answers={answers} onOpen={a => write(a.question || 'Free writing', a)} />{sheet}</>;
 
   // The screen is a fixed budget (see Budget.tsx): tonight's question and its schedule line are essential, the rest show as room allows.
@@ -292,10 +295,16 @@ export const Past = () => {
         { key: 'last', node: lastSlot },
       ]} />
 
-      <button className="press" onClick={() => setScreen('review')} aria-label={`Review, ${openP.length} waiting`} style={{ position: 'relative', flex: 'none', display: 'flex', alignItems: 'center', gap: 10, height: 44, marginTop: 6, padding: '0 14px', borderRadius: 14, background: rvDue ? 'rgba(255,251,241,.9)' : 'rgba(255,255,255,.55)', boxShadow: rvDue ? '0 0 0 1px rgba(176,138,100,.45)' : '0 0 0 1px rgba(43,50,71,.10)' }}>
+      <div style={{ position: 'relative', flex: 'none', display: 'flex', gap: 10, marginTop: 6 }}>
+      <button className="press" onClick={() => setScreen('review')} aria-label={`Review, ${openP.length} waiting`} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 14px', borderRadius: 14, background: rvDue ? 'rgba(255,251,241,.9)' : 'rgba(255,255,255,.55)', boxShadow: rvDue ? '0 0 0 1px rgba(176,138,100,.45)' : '0 0 0 1px rgba(43,50,71,.10)' }}>
         <span className="it" style={{ fontSize: 15, flex: 1, textAlign: 'left' }}>Review</span>
         <span style={{ fontSize: 12.5, color: rvDue ? SEPIA : INK2 }}>{openP.length ? `${openP.length} waiting` : 'read now'}</span><span style={{ color: INK2 }}>›</span>
       </button>
+      <button className="press" onClick={() => setScreen('nuggets')} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 14px', borderRadius: 14, background: 'rgba(255,255,255,.55)', boxShadow: '0 0 0 1px rgba(43,50,71,.10)' }}>
+        <span className="it" style={{ fontSize: 15, flex: 1, textAlign: 'left' }}>Nuggets</span>
+        {nuggets.length > 0 && <span style={{ fontSize: 12.5, color: INK2 }}>{nuggets.length}</span>}<span style={{ color: INK2 }}>›</span>
+      </button>
+      </div>
       <div style={{ position: 'relative', flex: 'none', display: 'flex', gap: 10, paddingTop: 8 }}>
         {offer && (
           <div className="slip" role="dialog" aria-label="Ask less often?" style={{ position: 'absolute', left: 0, right: 0, bottom: '100%', marginBottom: 8, padding: '12px 14px', zIndex: 5, boxShadow: '0 14px 34px rgba(43,50,71,.2)', background: '#FFFDF8' }}>
