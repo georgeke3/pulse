@@ -31,29 +31,26 @@ const localParts = (tz: string, at: Date) => {
   return { day: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
 };
 
-// Mirrors src/omokage/daily.ts: pulse on its weekdays, a dump once a week, two questions a week, review when enough waits.
+// Mirrors src/omokage/daily.ts: pulse on its weekdays, a dump once a week, a question only while one is open, review when enough waits.
 const openToday = async (s: Sub, today: string) => {
   const [y, m, d] = today.split('-').map(Number);
   const t = new Date(Date.UTC(y, m - 1, d)), weekday = t.getUTCDay();
   const ago = (n: number) => new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10);
-  t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
-  const monday = t.toISOString().slice(0, 10);
-  const [days, notes, dumps, items, props] = await Promise.all([
+  const [days, notes, dumps, asks, props] = await Promise.all([
     db.from('pulse_days').select('answers').eq('user_id', s.user_id).eq('day', today).maybeSingle(),
     db.from('pulse_days').select('day').eq('user_id', s.user_id).gt('day', ago(7)).lte('day', today).neq('note', ''),
     db.from('omokage_items').select('id', { count: 'exact', head: true }).eq('user_id', s.user_id).eq('kind', 'dump').is('meta->>src', null).gt('day', ago(7)),
-    db.from('omokage_items').select('day, meta').eq('user_id', s.user_id).eq('kind', 'past').gte('day', monday).lte('day', today),
+    db.from('omokage_questions').select('id', { count: 'exact', head: true }).eq('user_id', s.user_id).eq('status', 'open').lte('show_from', today).gte('until', today),
     db.from('omokage_proposals').select('weight, created_at').eq('user_id', s.user_id).eq('status', 'open'),
   ]);
-  const err = days.error ?? notes.error ?? dumps.error ?? items.error ?? props.error;
+  const err = days.error ?? notes.error ?? dumps.error ?? asks.error ?? props.error;
   if (err) throw err;
-  const week = new Set((items.data ?? []).filter(i => !i.meta?.dump).map(i => i.day as string));
   const open = props.data ?? [];
   const review = open.reduce((a, p) => a + (p.weight as number), 0) >= 6 || open.some(p => Date.now() - Date.parse(p.created_at as string) > 10 * 864e5);
   return [
     ...((s.pulse_days ?? [0, 2, 4]).includes(weekday) && Object.keys(days.data?.answers ?? {}).length < s.questions ? ['Pulse'] : []),
     ...(!(notes.data ?? []).length && !dumps.count ? ['Dump'] : []),
-    ...(week.size < 2 && !week.has(today) ? ['Answer a question'] : []),
+    ...(asks.count ? ['A question'] : []),
     ...(review ? ['Review'] : []),
   ];
 };

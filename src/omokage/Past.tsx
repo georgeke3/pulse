@@ -6,10 +6,10 @@ import { Review } from './Review';
 import { reviewDue, useProposals } from './threads';
 import { useItems } from './items';
 import { useNavState } from './nav';
-import { ALLQ, THEMES, TOPICS, qid, randomQ, useAnchorStatus, useAnswers, useTonight, type Answer, type Q } from './qa';
+import { ALLQ, THEMES, TOPICS, qid, randomQ, useAnchorStatus, useAnswers, type Answer, type Q } from './qa';
 import { TIER_LABEL, useRhythm, type Status } from './rhythm';
 import { findQuestions, pickWithClaude } from './qfind';
-import { useCurated } from './curated';
+import { anchorTurn, useAsk } from './questions';
 import { Budget } from './Budget';
 import { useApp } from '../store';
 import type { Tier } from './anchors';
@@ -175,7 +175,8 @@ export const Past = () => {
   const todays = answers.filter(a => a.day === today);
   const answeredToday = new Set<string>(todays.map(a => a.qid));
   const seen = new Set<string>(answers.map(a => a.qid));
-  const { q: bankTonight, skip } = useTonight(today, seen);
+  const { all: asks, open: ask, settle } = useAsk();
+  const asked = ask ?? asks.find(q => q.status === 'answered' && todays.some(a => a.question === q.text)) ?? null;   // tonight's, still there once answered
   // tonight's anchor: the most overdue anchor question, fixed for the day once chosen (so answering it doesn't swap in the next)
   const { due, byId } = useAnchorStatus(), rh = useRhythm();
   const AK = `omk_anchor_${today}`;
@@ -186,13 +187,13 @@ export const Past = () => {
     return due[0]?.a.id ?? null;
   }, [AK, byId, due, today]);
   useEffect(() => { try { if (anchorId) localStorage.setItem(AK, anchorId); else localStorage.removeItem(AK); } catch { /* private mode */ } }, [AK, anchorId]);
-  const anchorSt = anchorId ? byId.get(anchorId) : undefined;
-  const tonight: Q = (anchorSt && ALLQ.find(x => x.id === anchorSt.a.id)) || bankTonight;
-  const cur = useCurated(today, [tonight.text, ...answers.slice(0, 30).map(a => a.question).filter(Boolean)]);
+  // the open question first; failing that a look-back question, once a week at most; most nights nothing is asked
+  const anchorSt = !asked && anchorId && anchorTurn(answers, today) ? byId.get(anchorId) : undefined;
+  const tonight: Q | null = asked ? { id: qid(asked.text), theme: '', text: asked.text } : (anchorSt && ALLQ.find(x => x.id === anchorSt.a.id)) || null;
   const [offer, setOffer] = useState<{ id: string; text: string } | null>(null);
   const [cad, setCad] = useState(false);
-  const mainAns = todays.find(a => a.qid === tonight.id);
-  const others = todays.filter(a => a.qid !== tonight.id);
+  const mainAns = tonight ? todays.find(a => a.qid === tonight.id) : undefined;
+  const others = todays.filter(a => a.qid !== tonight?.id);
   const [w, setW] = useNavState<Writing | null>('past.w', null);
   const [screen, setScreen] = useNavState<'main' | 'questions' | 'history' | 'review'>('past.screen', 'main');
   const { open: openP } = useProposals(), rvDue = reviewDue(openP);
@@ -208,7 +209,7 @@ export const Past = () => {
       onCancel={close}
       onSave={(t, tg) => {
         if (w.existing) update(w.existing.id, { body: t, meta: { tags: tg, question: w.q, qid: w.existing.qid } });
-        else add({ kind: 'past', body: t, board: null, meta: { tags: tg, question: w.q, qid: qid(w.q) } });
+        else { const hit = asks.find(q => q.text === w.q); if (hit) settle(hit.id, 'answered'); add({ kind: 'past', body: t, board: null, meta: { tags: tg, question: w.q, qid: qid(w.q) } }); }
         close();
       }} />
   );
@@ -219,10 +220,15 @@ export const Past = () => {
 
   // The screen is a fixed budget (see Budget.tsx): tonight's question and its schedule line are essential, the rest show as room allows.
   // Anything dropped stays reachable: answers live under Past answers, the week's question under ↻.
-  const tonightSlot = (
+  const tonightSlot = !tonight ? (
+    <div style={{ position: 'relative', paddingTop: 10, display: 'flex', alignItems: 'center', gap: 12 }}>
+      <span className="it" style={{ flex: 1, fontSize: 21, color: INK2 }}>Nothing asked today.</span>
+      <Drg n="swirl" w={56} />
+    </div>
+  ) : (
     <div style={{ position: 'relative', paddingTop: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span className="caps">tonight’s question</span>
+        <span className="caps">{asked ? 'a question for you' : 'tonight’s question'}</span>
         <span className="caps" style={{ marginLeft: 'auto', opacity: .7 }}>{tonight.theme}</span>
       </div>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginTop: 10 }}>
@@ -258,25 +264,8 @@ export const Past = () => {
       {cad && <div style={{ marginTop: 4 }}><div className="caps" style={{ fontSize: 8.5, opacity: .7 }}>{anchorSt.last ? `last answered ${ago(anchorSt.last)}` : 'first time'}</div><CadencePick s={anchorSt} onPick={t => { rh.setTier(anchorSt.a.id, t); setCad(false); }} /></div>}
     </div>
   ) : null;
-  const bankSkip = !mainAns && !anchorSt ? (
-    <button className="press" onClick={skip} style={{ display: 'block', marginLeft: 'auto', marginTop: 6, padding: '6px 2px', fontSize: 13, color: INK2 }}>Not applicable · another question ↻</button>
-  ) : null;
-  const curatedSlot = ((cur.busy && !cur.text) || cur.err) ? (
-    <div className="caps" style={{ position: 'relative', marginTop: 18, opacity: .7 }}>
-      {cur.busy ? 'writing a question from your week…' : <>{cur.err} <button className="caps" style={{ textDecoration: 'underline' }} onClick={cur.retry}>try again</button></>}
-    </div>
-  ) : cur.text && !answeredToday.has(qid(cur.text)) ? (
-    <div style={{ position: 'relative', marginTop: 18 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <span className="caps">for tonight · from your week</span>
-        <button className="press" aria-label="A different one" onClick={cur.retry} disabled={cur.busy} style={{ fontSize: 15, color: INK2, padding: '0 2px', opacity: cur.busy ? .4 : 1 }}>↻</button>
-      </div>
-      <button className="irow press" onClick={() => write(cur.text!)}>
-        <Mark s={32} src={icFeather} />
-        <span className="it" style={{ flex: 1, fontSize: 16, lineHeight: 1.35, ...clip(3) }}>{cur.text}</span>
-        <span style={{ color: INK2 }}>›</span>
-      </button>
-    </div>
+  const pass = ask && !mainAns ? (
+    <button className="press" onClick={() => settle(ask.id, 'passed')} style={{ display: 'block', marginLeft: 'auto', marginTop: 6, padding: '6px 2px', fontSize: 13, color: INK2 }}>Not this one</button>
   ) : null;
   const answeredSlot = others.length > 0 ? (
     <button className="irow press" onClick={() => setScreen('history')} style={{ marginTop: 14 }}>
@@ -298,8 +287,7 @@ export const Past = () => {
       <Decor />
       <Budget slots={[
         { key: 'tonight', node: tonightSlot, essential: true },
-        { key: 'rhythm', node: rhythmSlot || bankSkip, essential: true },
-        { key: 'curated', node: curatedSlot },
+        { key: 'rhythm', node: rhythmSlot || pass, essential: true },
         { key: 'answered', node: answeredSlot },
         { key: 'last', node: lastSlot },
       ]} />

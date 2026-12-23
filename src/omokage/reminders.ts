@@ -5,7 +5,7 @@ import { cloud, functionsUrl } from '../cloudClient';
 import { dailyOpen, getPulseDays } from './daily';
 import { useItems } from './items';
 import { reviewDue, useProposals } from './threads';
-import { useAnswers } from './qa';
+import { useAsk } from './questions';
 import { getCutoff, todayStr } from './skins';
 
 type BadgeNav = Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
@@ -15,7 +15,7 @@ export const canRemind = () => !!cloud && 'serviceWorker' in navigator && 'PushM
 
 export const useBadge = () => {
   const { state } = useApp();
-  const answers = useAnswers();
+  const { open: ask } = useAsk();
   const { items } = useItems();
   const { open } = useProposals();
   const [wake, setWake] = useState(0);
@@ -32,12 +32,12 @@ export const useBadge = () => {
       questions: state.config.daily_questions.length,
       pulseDays: getPulseDays(),
       lastWritten: lastWritten(state.days, items),
-      answerDays: answers.map(a => a.day),
+      question: !!ask,
       review: reviewDue(open),
     }).length;
     const nav = navigator as BadgeNav;
     void (n ? nav.setAppBadge?.(n) : nav.clearAppBadge?.())?.catch(() => undefined);
-  }, [state.days, state.config.daily_questions.length, answers, items, open, wake]);
+  }, [state.days, state.config.daily_questions.length, ask, items, open, wake]);
 };
 
 /** Newest day with a dump or a day note. */

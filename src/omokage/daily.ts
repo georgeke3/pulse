@@ -7,7 +7,7 @@ export interface DailyInput {
   questions: number;             // how many the pulse has
   pulseDays: number[];           // weekdays the pulse runs (0 = Sunday)
   lastWritten: string | null;    // newest day with a dump or a day note
-  answerDays: string[];          // days with an answered Past question (duplicates fine)
+  question: boolean;             // a question is open and unanswered (most days there is none)
   review: boolean;               // the reader's suggestions add up to enough to look at
 }
 
@@ -26,14 +26,11 @@ export const getPulseDays = (): number[] => { try { const v = JSON.parse(localSt
 export const setPulseDays = (v: number[]) => { try { localStorage.setItem(PULSE_DAYS_KEY, JSON.stringify([...new Set(v)].sort())); } catch { /* private mode */ } };
 export const isPulseDay = (day: string, days = getPulseDays()) => days.includes(weekdayOf(day));
 
-export const dailyOpen = ({ today, answered, questions, pulseDays, lastWritten, answerDays, review }: DailyInput): string[] => {
-  const monday = mondayOf(today);
-  const week = new Set(answerDays.filter(d => d >= monday && d <= today));
+export const dailyOpen = ({ today, answered, questions, pulseDays, lastWritten, question, review }: DailyInput): string[] => {
   return [
     ...(pulseDays.includes(weekdayOf(today)) && answered < questions ? ['Pulse'] : []),
     ...(!lastWritten || daysBetween(lastWritten, today) >= 7 ? ['Dump'] : []),
-    // two a week: once today has its answer, or the week has two, there is nothing more to do tonight
-    ...(week.size < 2 && !week.has(today) ? ['Answer a question'] : []),
+    ...(question ? ['A question'] : []),
     ...(review ? ['Review'] : []),
   ];
 };
