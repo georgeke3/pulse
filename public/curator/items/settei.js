@@ -1,9 +1,9 @@
 /* Inspiration · Settei. Flavour: an animation model sheet. Night palette, registration marks, numbered cels, a tint dial. */
 Kit.register({
   meta: {
-    id: 'settei', title: 'Settei', category: 'inspiration', version: 3, status: 'revised',
+    id: 'settei', title: 'Settei', category: 'inspiration', version: 4, status: 'revised',
     horizon: { kind: 'someday', value: 'Someday' }, by: 'curator',
-    gist: '19 saved model-sheet images, still unread. Display first; unblock reading them.',
+    gist: '19 saved model-sheet images, still unread. Sources read Dec 23, 2026; unblock reading them.',
     origin: 'Future › Settei (visual board, 19 saved images, no notes)',
     theme: { '--bg': '#1B1F2E', '--card': '#252B3F', '--ink': '#F1EBDD', '--mute': '#C3B89F', '--line': '#3A4260', '--accent': '#E0A67E', '--soft': '#2F3752', '--on': '#1B1F2E',
       '--serif': '"Shippori Mincho", Georgia, serif', '--sans': '"Zen Kaku Gothic New", system-ui, sans-serif' },
@@ -51,12 +51,13 @@ Kit.register({
 
       K.c.section('Why a settei', [
         K.c.takeaways('A settei is the model sheet a production keeps so a character looks the same in every scene.', [
-          { text: 'It records views, expressions, colours and details in one page, so anyone can draw the character right.', src: 'Adobe, snippet' },
-          { text: 'A drawing that matches is on model; one that drifts is off model. The sheet matters more as a project grows.', src: 'Adobe and Wikipedia, snippets' },
-          { text: 'Not only characters: settei also cover props, backgrounds and concept art.', src: 'JoJo Wiki, snippet' },
+          { text: 'It records front, side and back views, usual expressions and poses, colours and key details on one page, so anyone can draw the character right, including you in six months.', src: 'Adobe (read Dec 23, 2026)' },
+          { text: 'A drawing that matches is on model; one that drifts is off model. The sheet matters more as a project grows and more hands draw it.', src: 'Adobe and Wikipedia (both read Dec 23, 2026)' },
+          { text: 'In anime production the settei is drawn at the start, after the character designer iterates to a settled design: blueprints for each character and important object, then templates the animators draw from. Storyboards and layouts are separate steps, not part of the sheet.', src: 'Atrium, Decoding Anime Production (read Dec 23, 2026)' },
+          { text: 'A complete sheet can hold a turnaround, height line-up, expression sheet, poses, colour palette, detail callouts and a shape breakdown, but Adobe is clear you rarely need every part on one page.', src: 'Adobe (read Dec 23, 2026)' },
           { text: 'My read: your board is a mood reference, and your Wings stars are the nearest thing you have to a settei. A one-page Wings sheet (shapes, colours, type, states) would make that look repeatable. Say if you want it as a plan.', src: 'curator · suggestion' },
         ]),
-      ], { by: 'curator · web search', v: 2 }),
+      ], { by: 'curator · sources read Dec 23, 2026', v: 4 }),
 
       K.c.section('Tint', [h('div', { class: 'dial' }, Object.keys(TINTS).map((k) =>
         h('button', { type: 'button', 'aria-pressed': String(k === tint), onClick: () => K.setState(id, 'tint', k) }, h('i', { style: { background: TINTS[k]['--accent'] } }), k)))], { by: 'curator', v: 1 }),
@@ -76,11 +77,11 @@ Kit.register({
 
       K.c.section('Sources', [K.c.sources([
         { title: '10 posters on Japanese architecture, picture book style', site: 'x.com · @avikshithrao', url: 'https://x.com/avikshithrao/status/2131419797909131762', state: 'read', note: 'text and 4 photos saved in the app' },
-        { title: 'What is a character design sheet?', site: 'adobe.com', url: 'https://www.adobe.com/uk/products/firefly/discover/character-design-sheet.html', state: 'snippet' },
-        { title: 'Model sheet', site: 'wikipedia.org', url: 'https://en.wikipedia.org/wiki/Model_sheet', state: 'snippet' },
-        { title: 'Decoding anime production: settei, storyboards, layouts', site: 'atriumdotart.substack.com', url: 'https://atriumdotart.substack.com/p/decoding-anime-production', state: 'snippet' },
+        { title: 'What is a character design sheet?', site: 'adobe.com', url: 'https://www.adobe.com/uk/products/firefly/discover/character-design-sheet.html', state: 'read', note: 'read Dec 23, 2026' },
+        { title: 'Model sheet', site: 'wikipedia.org', url: 'https://en.wikipedia.org/wiki/Model_sheets', state: 'read', note: 'read Dec 23, 2026; link fixed to the plural article title' },
+        { title: 'Decoding anime production: settei, storyboards, layouts', site: 'atriumdotart.substack.com', url: 'https://atriumdotart.substack.com/p/decoding-anime-production', state: 'read', note: 'read Dec 23, 2026' },
         { title: 'Your 19 saved images', site: 'Future › Settei', state: 'blocked', note: 'not readable by the curator yet' },
-      ])], { by: 'curator', v: 1 }),
+      ])], { by: 'curator · checked Dec 23, 2026', v: 4 }),
     );
   },
 });
