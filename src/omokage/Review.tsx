@@ -110,9 +110,10 @@ export const Review = () => {
             <div key={p.id} style={{ padding: '14px 0', borderBottom: '1px solid rgba(43,50,71,.08)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: INK2 }}>
                 {lvl(p) && <LevelBadge k={lvl(p)!} />}
-                {p.kind !== 'question' && <i style={{ width: 8, height: 8, borderRadius: '50%', background: tone(p), opacity: .85 }} />}<span>{w.k}</span>{span(p) && <span style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }}>{span(p)}</span>}
+                {p.kind !== 'question' && <i style={{ width: 8, height: 8, flex: 'none', borderRadius: '50%', background: tone(p), opacity: .85 }} />}<span>{w.k}</span>
               </div>
               <div className="serif" style={{ fontSize: 19, lineHeight: 1.25, color: INK, marginTop: 3 }}>{w.t}</div>
+              {span(p) && <div style={{ fontSize: 12.5, color: INK2, marginTop: 2 }}>{span(p)}</div>}
               {p.why && <div className="it" style={{ fontSize: 14, color: INK2, marginTop: 4, lineHeight: 1.4 }}>{p.why}</div>}
               {p.payload.quote && <div className="it" style={{ fontSize: 14.5, color: INK, marginTop: 6 }}>“{p.payload.quote}”</div>}
               {p.kind === 'question' && <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, marginTop: 8 }}><div style={{ flex: 1, minWidth: 0 }}><textarea value={answers[p.id] ?? ''} onChange={e => setAnswers(a => ({ ...a, [p.id]: e.target.value }))} rows={2} placeholder="Your answer" style={{ width: '100%', fontFamily: 'var(--serif)', fontSize: 16, border: 0, borderBottom: '1px solid rgba(43,50,71,.16)', background: 'transparent', resize: 'none', outline: 0, color: INK }} /></div><Mic size={44} onText={x => setAnswers(a => ({ ...a, [p.id]: (a[p.id] ?? '').trim() ? `${(a[p.id] ?? '').trimEnd()} ${x}` : x }))} /></div>}

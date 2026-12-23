@@ -78,13 +78,13 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
     onPick({ kind: 'row', id });
   };
   const ctx = useMemo(() => {
-    if (r.kind === 'spike') return r.a ? [{ d: r.a, bits: dayBits(r.a, state.days, items) }].filter(x => x.bits.length) : [];
+    if (r.kind === 'spike') return r.a ? [{ d: r.a, bits: dayBits(r.a, state.days, items, arc?.id) }].filter(x => x.bits.length) : [];
     if (r.kind !== 'chapter' && r.kind !== 'thread' || !r.a) return [];
     const end = r.b ?? todayStr(), ds0: string[] = [];
     for (const d of Object.keys(state.days)) if (d >= r.a && d <= end) ds0.push(d);
     for (const i of items) if (i.kind === 'dump' && i.day >= r.a && i.day <= end) ds0.push(i.day);
-    return [...new Set(ds0)].sort().reverse().map(d => ({ d, bits: dayBits(d, state.days, items) })).filter(x => x.bits.length).slice(0, 6);
-  }, [r, state.days, items]);
+    return [...new Set(ds0)].sort().reverse().map(d => ({ d, bits: dayBits(d, state.days, items, arc?.id) })).filter(x => x.bits.length).slice(0, 6);
+  }, [r, arc?.id, state.days, items]);
   const span = r.a ? (r.kind === 'spike' || r.kind === 'dest' ? fmtD(dn(r.a), true) : `${fmtD(dn(r.a))} – ${r.b ? fmtD(dn(r.b), true) : 'now'}`) : '';
 
   return wrap(<>
@@ -162,11 +162,15 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
   </>);
 };
 
-/** What was written on a day: the day note, dumps about it, Past answers, and the circles logged with notes. */
-const dayBits = (d: string, days: ReturnType<typeof useApp>['state']['days'], items: ReturnType<typeof useItems>['items']) => {
+/** Which arcs another app's dumps say something about: training notes belong under Jumping, not under the family. */
+const SRC_ARCS: Record<string, string[]> = { wings: ['arc-jump'], mila: ['arc-fam'], arcs: ['arc-ppl', 'arc-kat'] };
+const fits = (i: { meta?: Record<string, unknown> }, arc?: string) => !arc || typeof i.meta?.src !== 'string' || (SRC_ARCS[i.meta.src] ?? [arc]).includes(arc);
+
+/** What was written on a day (for one arc, or everything): the day note, dumps about it, Past answers, and the circles logged with notes. */
+const dayBits = (d: string, days: ReturnType<typeof useApp>['state']['days'], items: ReturnType<typeof useItems>['items'], arc?: string) => {
   const v = days[d], out: { k: string; t: string }[] = [];
   if (v?.note?.trim()) out.push({ k: 'the day, told', t: v.note.trim() });
-  for (const i of items) if (i.kind === 'dump' && i.body.trim() && (i.day === d || (i.meta?.to && i.day <= d && d <= String(i.meta.to)))) out.push({ k: srcOf(i) ?? 'dump', t: i.body.trim() });
+  for (const i of items) if (i.kind === 'dump' && i.body.trim() && fits(i, arc) && (i.day === d || (i.meta?.to && i.day <= d && d <= String(i.meta.to)))) out.push({ k: srcOf(i) ?? 'dump', t: i.body.trim() });
   for (const i of items) if (i.kind === 'past' && i.day === d && i.body.trim()) out.push({ k: String(i.title ?? 'answer'), t: i.body.trim() });
   for (const e of v?.events ?? []) if (isStim(e.type) && e.notes?.trim()) out.push({ k: e.category, t: e.notes.trim() });
   return out;
