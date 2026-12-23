@@ -20,7 +20,7 @@
     try { q = JSON.parse(ls('usage_q') || '[]').slice(-40); } catch (e) {}
 
     var st = { req: 0, fail: 0, slow: 0, ff: [] };      // network stats for the current foreground segment
-    var shownAt = 0, lastHidden = 0, everOpen = false, hides = 0, errs = 0, seenErr = {}, lastNav = '';
+    var shownAt = 0, lastHidden = 0, everOpen = false, hides = 0, errs = 0, seenErr = {}, lastNav = '', cur = window.usageAt || ''; // cur: the screen an app told us about, if it names its own
     var standalone = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
 
     function add(k, p, t) { q.push({ k: k, t: t || now(), p: p || {} }); if (q.length > 60) q.shift(); }
@@ -45,14 +45,15 @@
     function requeue(batch) { q = batch.concat(q).slice(-40); ls('usage_q', JSON.stringify(q)); }
 
     var path = function () { return location.pathname + (location.hash ? location.hash.split('?')[0].slice(0, 60) : ''); };
-    function nav() { var p = path(); if (p !== lastNav) { lastNav = p; add('nav', { p: p }); } }
+    function goto_(p) { if (p === lastNav) return; segment('beat'); lastNav = p; add('nav', { p: p }); }
+    function nav() { if (!cur) goto_(path()); }
 
     function segment(why) {
       if (!shownAt) return;
       var ms = Math.round(performance.now() - shownAt);
       shownAt = why === 'beat' ? performance.now() : 0;
       if (ms < 300 && why !== 'beat') { st = { req: 0, fail: 0, slow: 0, ff: [] }; return; }
-      add('fg', { ms: ms, req: st.req, fail: st.fail, slow: Math.round(st.slow), ff: st.ff.join(' ').slice(0, 180) });
+      add('fg', { ms: ms, p: lastNav, req: st.req, fail: st.fail, slow: Math.round(st.slow), ff: st.ff.join(' ').slice(0, 180) });
       st = { req: 0, fail: 0, slow: 0, ff: [] };
     }
 
@@ -63,6 +64,7 @@
       var nt = ''; try { nt = (performance.getEntriesByType('navigation')[0] || {}).type || ''; } catch (e) {}
       add('open', { p: path(), sa: standalone, w: innerWidth, h: innerHeight, online: navigator.onLine !== false, resume: !!resume, nt: resume ? 'resume' : nt, ua: (navigator.userAgent.match(/(iPhone|iPad|Android|Macintosh|Windows)[^;)]*/) || [''])[0].slice(0, 40), gap: lastHidden ? Math.round((now() - lastHidden) / 1000) : 0 });
       lastNav = path();
+      if (cur) { lastNav = cur; add('nav', { p: cur }); }
     }
 
     // ---- wiring (all passive)
@@ -107,7 +109,8 @@
     setInterval(function () { if (document.visibilityState === 'visible' && shownAt) { segment('beat'); send(false); } }, 180000);
 
     // For apps whose screens are not in the address: usageScreen('home') logs a screen change (repeats are ignored).
-    window.usageScreen = function (n) { try { n = String(n).slice(0, 60); if (n !== lastNav) { lastNav = n; add('nav', { p: n }); } } catch (e) {} };
+    // Before this file has loaded, set window.usageAt = 'home' instead.
+    window.usageScreen = function (n) { try { cur = String(n).slice(0, 60); if (everOpen) goto_(cur); } catch (e) {} };
     window.usage = function (name, props) { try { var p = {}; for (var k in (props || {})) p[k] = props[k]; p.n = String(name).slice(0, 40); add('custom', p); } catch (e) {} };
 
     // ---- start: log the open at once, but send only after the page has loaded and gone quiet
