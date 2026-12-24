@@ -1,9 +1,9 @@
 /* Plan · Basement reset. Flavour: a floor plan on blueprint paper, zones that fill as tasks are ticked. */
 Kit.register({
   meta: {
-    id: 'basement-reset', title: 'Basement reset', category: 'plan', version: 3, status: 'revised',
+    id: 'basement-reset', title: 'Basement reset', category: 'plan', version: 4, status: 'revised',
     horizon: { kind: 'someday', value: 'Before the platform build' }, by: 'curator',
-    gist: 'Gym and storage reset in task order, zones filling as you tick. Platform questions at the end.', item: '49fea3e0-b4dd-4997-8010-9f6aa31b46f4',
+    gist: 'Storage reset in task order, zones filling as you tick. Gym broke out into its own capsule Dec 24.', item: '49fea3e0-b4dd-4997-8010-9f6aa31b46f4',
     origin: 'Future › Work Optimization › Basement - gym & storage (9 notes and links, added Dec 16 to 17)',
     theme: { '--bg': '#E9EEF2', '--card': '#F6F9FB', '--ink': '#1B2A38', '--mute': '#51657A', '--line': '#C5D2DD', '--accent': '#C2552B', '--soft': '#D6E3EC', '--on': '#F6F9FB',
       '--serif': 'Fraunces, Georgia, serif', '--sans': '"DM Sans", system-ui, sans-serif' },
@@ -56,6 +56,10 @@ Kit.register({
         h('p', { class: 'p' }, 'You wrote that you are anxious about effectively losing things if you cannot find them. A suggestion: keep one list, outside the boxes, of where each bucket lives (one line per box). It is the cheap fix for that worry, and it is the only thing that has to stay up to date.'),
         K.c.options(id, 'lose', ['A list on my phone', 'Labels on the boxes only', 'A photo of each shelf'], { multi: false }),
       ], { by: 'curator · suggestion', v: 1 }),
+
+      K.c.section('Gym moved out', [
+        h('p', { class: 'p' }, 'Dec 24, 2026 the gym parts broke out into their own capsule, Basement gym: layouts, platform 8 x 8 ft vs 8 x 12 ft, 3.5 ft wood, costs, stencil. This page keeps storage, baby stuff and clothes. Platform sources below stay here as the research trail.'),
+      ], { by: 'curator · Dec 24, 2026', v: 4 }),
 
       K.c.section('The platform, what the sources say', [K.c.takeaways('8x8 is the usual lifting square. Your saved CATI build stretches it to 12x8 so the rack gets its own 4 feet.', [
         { text: 'Pre-made Olympic platforms usually come at 8x8 feet. BarBend puts DIY at $120 to $300, but that range is from a 2017 article (updated 2024) with no currency stated: a floor from another era, not a current Canadian quote.', src: 'BarBend (read Dec 21, 2026)' },
