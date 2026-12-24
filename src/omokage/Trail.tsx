@@ -28,7 +28,7 @@ export const HdrSlot = ({ children }: { children: ReactNode }) => {
   return el ? createPortal(children, el) : null;
 };
 
-export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string) => void }) => {
+export const Trail = ({ onDays, onFly, onDay }: { onDays: () => void; onFly: () => void; onDay: (d: string) => void }) => {
   const { state } = useApp();
   const { items } = useItems();
   const { live } = useThreads();
@@ -302,6 +302,7 @@ export const Trail = ({ onDays, onDay }: { onDays: () => void; onDay: (d: string
       <HdrSlot>
         <button className="press" style={btn} onClick={() => api.current?.cycle()}>{LEVELS[lvl]}</button>
         <button className="press" style={{ ...btn, color: '#B08A3A', opacity: pulseOn ? 1 : .4 }} onClick={togglePulse} aria-pressed={pulseOn}>pulse</button>
+        <button className="press" style={btn} onClick={() => { haptic(6); onFly(); }}>fly</button>
         <button className="press" style={btn} onClick={() => { haptic(6); onDays(); }}>days</button>
       </HdrSlot>
       <canvas ref={cv} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', touchAction: 'none', display: 'block' }} />

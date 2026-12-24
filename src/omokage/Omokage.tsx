@@ -3,6 +3,7 @@ import { Atmos, Glyph } from './Art';
 import { Future } from './Future';
 import { haptic } from './haptics';
 import { Home } from './Home';
+import { World } from './world/World';
 import { ItemsProvider, useItems } from './items';
 import { RhythmProvider } from './rhythm';
 import { Past } from './Past';
@@ -119,9 +120,9 @@ const Inner = () => {
       <NavBar />
       <header className="top" style={{ paddingTop: 'calc(var(--top) + 46px)', minHeight: 'calc(var(--top) + 90px)' }}>
         {mode === 'home'
-          ? <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span className="t">Omokage</span><button className="press" onClick={() => { haptic(6); setSettings(true); }} aria-label="Settings" style={{ fontSize: 13, color: INK2, letterSpacing: '.3em', padding: '8px 6px 8px 0' }}>面影</button></span>
+          ? <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><span className="t">Omokage</span><button className="press" onClick={() => { haptic(6); setSettings(true); }} aria-label="Settings" style={{ fontSize: 13, color: INK2, letterSpacing: '.08em', padding: '8px 10px 8px 0', whiteSpace: 'nowrap' }}>面影</button></span>
           : <span className="t">{mode[0].toUpperCase() + mode.slice(1)}</span>}
-        {mode === 'home' ? <span id="omk-hdr" className="s" style={{ display: 'flex', gap: 14, alignItems: 'baseline', paddingBottom: 0 }} /> : <span className="s">{sub[mode]}</span>}
+        {mode === 'home' ? <span id="omk-hdr" className="s" style={{ display: 'flex', gap: 11, alignItems: 'baseline', paddingBottom: 0, whiteSpace: 'nowrap' }} /> : <span className="s">{sub[mode]}</span>}
       </header>
       <main className="body" key={mode + tick}>
         {mode === 'home' && <HomeTab go={go} onPulse={d => setPulse({ day: d })} onBalance={() => setBalance(true)} />}
@@ -150,9 +151,16 @@ const Inner = () => {
 
 /** Home is the trail; "days" flips to the calendar and day pages (and back). */
 const HomeTab = ({ go, onPulse, onBalance }: { go: (m: Mode, patch?: Record<string, unknown>) => void; onPulse: (day?: string) => void; onBalance: () => void }) => {
-  const [view, setView] = useNavState<'trail' | 'days'>('home.view', 'trail');
+  const [view, setView] = useNavState<'trail' | 'days' | 'world'>('home.view', 'trail');
+  const toDay = (d: string) => nav.go('home', { 'home.view': 'days', 'home.full': d });
+  const hdr: React.CSSProperties = { fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: INK2, padding: '8px 0', minHeight: 36 };
+  // the world is the same trail as a land to fly through; the app always opens on the flat one, which is instant
+  if (view === 'world') return <div className="screen" style={{ padding: 0 }}>
+    <HdrSlot><button className="press" style={hdr} onClick={() => { haptic(6); setView('trail', 'replace'); }}>trail</button><button className="press" style={hdr} onClick={() => { haptic(6); setView('days', 'replace'); }}>days</button></HdrSlot>
+    <World onBack={() => setView('trail', 'replace')} onDay={toDay} /><TodoTray go={go} onPulse={onPulse} />
+  </div>;
   // a day opened from the trail is one history step, so ‹ lands back on the trail, not on the calendar
-  if (view === 'trail') return <div className="screen" style={{ padding: 0 }}><Trail onDays={() => setView('days', 'replace')} onDay={d => nav.go('home', { 'home.view': 'days', 'home.full': d })} /><TodoTray go={go} onPulse={onPulse} /></div>;
+  if (view === 'trail') return <div className="screen" style={{ padding: 0 }}><Trail onDays={() => setView('days', 'replace')} onFly={() => setView('world', 'replace')} onDay={toDay} /><TodoTray go={go} onPulse={onPulse} /></div>;
   return <>
     <HdrSlot><button className="press" onClick={() => { haptic(6); setView('trail', 'replace'); }} style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 13, color: INK2, padding: '8px 0', minHeight: 36 }}>trail</button></HdrSlot>
     <Home go={go} onPulse={onPulse} onBalance={onBalance} />
