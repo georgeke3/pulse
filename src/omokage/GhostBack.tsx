@@ -4,7 +4,7 @@ import { ghostImg, ghostLine, type GhostMatch } from './ghosts';
 /** The matched ghost as a faint, desaturated watercolour behind a radar (SVG fragment). Press and hold the radar and it
     comes forward: less faded, full colour, and the wisps behind it start to drift. Draw before the polygon so the shape's
     own lines stay clear on top. */
-export const GhostBack = ({ m, cx, cy, R }: { m: GhostMatch; cx: number; cy: number; R: number }) => {
+export const GhostBack = ({ m, cx, cy, R, a = .26 }: { m: GhostMatch; cx: number; cy: number; R: number; /** how strongly it shows at rest */ a?: number }) => {
   const [held, setHeld] = useState(false);
   const t0 = useRef(0), long = useRef(false);
   const s = R * 1.7, x = cx - s / 2, y = cy - s / 2, href = ghostImg(m.ghost);
@@ -27,8 +27,8 @@ export const GhostBack = ({ m, cx, cy, R }: { m: GhostMatch; cx: number; cy: num
         </g>
         {/* the ghost itself: faded and desaturated, crossfading to full colour, breathing gently */}
         <g style={{ animation: `ghostbreathe ${held ? 3 : 6.5}s ease-in-out infinite`, transformOrigin: `${cx}px ${cy}px` }}>
-        <image href={href} x={x} y={y} width={s} height={s} mask="url(#gmask)" filter="url(#gsoft)" opacity={held ? 0 : .26} preserveAspectRatio="xMidYMid slice" style={{ mixBlendMode: 'multiply', transition: fade }} />
-        <image href={href} x={x} y={y} width={s} height={s} mask="url(#gmask)" opacity={held ? .78 : 0} preserveAspectRatio="xMidYMid slice" style={{ mixBlendMode: 'multiply', transition: fade }} />
+        <image href={href} x={x} y={y} width={s} height={s} mask="url(#gmask)" filter="url(#gsoft)" opacity={held ? 0 : a} preserveAspectRatio="xMidYMid slice" style={{ mixBlendMode: 'multiply', transition: fade }} />
+        <image href={href} x={x} y={y} width={s} height={s} mask="url(#gmask)" opacity={held ? Math.max(.78, a + .2) : 0} preserveAspectRatio="xMidYMid slice" style={{ mixBlendMode: 'multiply', transition: fade }} />
         </g>
       </g>
       <circle cx={cx} cy={cy} r={R * 1.05} fill="transparent" style={{ pointerEvents: 'all', WebkitTouchCallout: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}
