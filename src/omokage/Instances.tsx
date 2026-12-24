@@ -25,7 +25,8 @@ export const Art = ({ e, s }: { e: Event; s: number }) => {
     </span>
   );
 };
-const level = (e: Event) => (isText(e.type) ? '' : loadOf(e) != null ? `${loadOf(e)}%` : '—');
+/** Share of the day, or '' when the entry never had one saved (older logs): then no figure is drawn. */
+const level = (e: Event) => (!isText(e.type) && loadOf(e) != null ? `${loadOf(e)}%` : '');
 const inten = (e: Event) => `${e.type === 'sleep' ? 'quality' : 'intensity'} ${Math.round(e.objectiveIntensity)}`;
 
 /** One logged instance: what, when, how long, how hard, with edit and delete. */
@@ -42,7 +43,7 @@ export const EventCard = ({ e, anchorLabel, onEdit, onDelete, onClose }: { e: Ev
             <div className="caps" style={{ color: rim }}>{e.type === 'training' ? 'load' : e.type === 'recovery' ? 'rest' : e.type}</div>
             <div className="serif" style={{ fontSize: 26, lineHeight: 1.15 }}>{e.category}</div>
           </div>
-          {!isText(e.type) && <div style={{ textAlign: 'right' }}><div className="serif" style={{ fontSize: 30, color: rim, lineHeight: 1 }}>{level(e)}</div><div className="caps" style={{ fontSize: 8.5, marginTop: 4 }}>of the day</div></div>}
+          {level(e) && <div style={{ textAlign: 'right' }}><div className="serif" style={{ fontSize: 30, color: rim, lineHeight: 1 }}>{level(e)}</div><div className="caps" style={{ fontSize: 8.5, marginTop: 4 }}>of the day</div></div>}
         </div>
         <div className="it" style={{ fontSize: 17, marginTop: 14, flex: 'none' }}>{when(e)}</div>
         {!isText(e.type) && <div style={{ fontSize: 12.5, color: INK2, marginTop: 4, flex: 'none' }}>{[inten(e), anchorLabel ?? '', d ? durLabel(d) : ''].filter(Boolean).join(' · ')}</div>}
@@ -79,7 +80,7 @@ export const TodayList = ({ events, title = 'Today', trash = [], onRestore, onOp
                 <span style={{ fontSize: 12, color: INK2 }}>{when(e)}{!isText(e.type) ? ` · ${inten(e)}` : ''}</span>
                 {e.notes?.trim() && <span className="it" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere', fontSize: 13.5, lineHeight: 1.35, color: '#3A4156', marginTop: 2 }}>{e.notes.trim()}</span>}
               </span>
-              {!isText(e.type) && <span className="serif" style={{ fontSize: 20, color: RIM[e.type][0] }}>{level(e)}</span>}
+              {level(e) && <span className="serif" style={{ fontSize: 20, color: RIM[e.type][0] }}>{level(e)}</span>}
               <span style={{ color: INK2, fontSize: 16 }}>›</span>
             </button>
           ))}

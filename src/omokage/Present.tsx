@@ -288,7 +288,7 @@ export const Present = ({ day, onExitDay, onDump, onPulse, onBalance }: { day: s
                     <Art e={e} s={34} />
                     <span style={{ flex: 1, minWidth: 0 }}>
                       <span className="serif" style={{ fontSize: 16, display: 'block', lineHeight: 1.15 }}>{e.category}</span>
-                      <span style={{ fontSize: 11.5, color: INK2 }}>{evMin(e) != null ? fmtMin(evMin(e)!, true) : 'no time'} · {loadOf(e) != null ? `${loadOf(e)}%` : '—'}</span>
+                      <span style={{ fontSize: 11.5, color: INK2 }}>{evMin(e) != null ? fmtMin(evMin(e)!, true) : 'no time'}{loadOf(e) != null ? ` · ${loadOf(e)}%` : ''}</span>
                     </span>
                     <span style={{ color: INK2, fontSize: 15 }}>›</span>
                   </button>
