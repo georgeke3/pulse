@@ -1,9 +1,9 @@
 /* Plan · Snore prevention. Flavour: night sky, a moon strip for the first nights with the device. */
 Kit.register({
   meta: {
-    id: 'snore-prevention', title: 'Snore prevention', category: 'plan', version: 2, status: 'revised',
-    horizon: { kind: 'date', value: '2026-12-23' }, by: 'curator', item: '1d3fc1a6-88ae-46ca-89bd-b37643115eae',
-    gist: 'Mandibular device, nasal notes, and what the evidence actually says. First-nights tracker inside.',
+    id: 'snore-prevention', title: 'Snore prevention', category: 'plan', version: 3, status: 'revised',
+    horizon: { kind: 'date', value: '2026-12-29' }, by: 'curator', item: '1d3fc1a6-88ae-46ca-89bd-b37643115eae',
+    gist: 'Mandibular device, nasal notes, and what the evidence actually says. First week runs Dec 23 to 29; tracker inside.',
     thumb: 'https://tmj.dentist/wp-content/uploads/2026/10/oral-appliance-sleep-apnea-mandibular-advancement-device.jpg',
     origin: 'Future › Kat Proactivity › snore prevention (4 notes; mandibular advancement device dated Dec 23)',
     theme: { '--bg': '#1A2036', '--card': '#232B47', '--ink': '#EEF0F7', '--mute': '#AEB6CF', '--line': '#37406A', '--accent': '#E8C77A', '--soft': '#2D3658', '--on': '#1A2036',
@@ -24,14 +24,16 @@ Kit.register({
     const nights = K.getState(id, 'nights', {});
     const marked = [1, 2, 3, 4, 5, 6, 7].filter((i) => (nights['n' + i] || 0) > 0).length;
     const days = Math.ceil((new Date('2026-12-23T00:00:00') - new Date(new Date().toDateString())) / 864e5);
+    const night = 1 - days;
     const when = days > 0 ? days + ' day' + (days > 1 ? 's' : '') + ' to Dec 23'
       : days === 0 ? 'Dec 23: night 1 tonight'
-      : 'Night ' + Math.min(7, 1 - days) + ' since Dec 23' + (marked === 7 ? ' · first week marked' : '');
+      : night <= 7 ? 'Night ' + night + ' of 7 since Dec 23' + (marked === 7 ? ' · first week marked' : '')
+      : 'First week since Dec 23 is past' + (marked === 7 ? ' · all seven marked' : ' · ' + marked + ' of 7 marked');
     const moon = (lvl) => h('svg', { viewBox: '0 0 24 24', fill: lvl ? 'var(--accent)' : 'none', stroke: 'var(--accent)', 'stroke-width': 1.5, opacity: lvl ? 1 : .5 }, h('path', { d: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z' }));
     const cycle = (n) => { const cur = nights[n] || 0, next = (cur + 1) % 4; K.setState(id, 'nights', Object.assign({}, nights, { [n]: next })); };
     root.append(
       h('div', { class: 'stack', style: { gap: '6px', paddingTop: '6px' } },
-        h('div', { class: 'eyebrow' }, 'Plan · Kat Proactivity · checked Dec 20, 2026'),
+        h('div', { class: 'eyebrow' }, 'Plan · Kat Proactivity · checked Dec 24, 2026'),
         h('h1', { class: 't' }, m.title),
         h('div', { class: 'when' }, when),
         h('div', { class: 'hint' }, 'General information, not a diagnosis. The fork that matters is snoring alone vs apnea; red flags below.')),
@@ -48,7 +50,7 @@ Kit.register({
           { src: 'https://www.soundsleephealth.com/wp-content/uploads/2020/04/1894352-1.jpg', alt: 'Two-piece mandibular advancement device', cap: 'The device itself: separate upper and lower trays, joined at the sides.', href: 'https://www.soundsleephealth.com/1894352-1/', credit: 'Source page' },
           { src: 'https://somnishop.com/wp-content/uploads/sites/4/2020/01/schnarschiene-snorflex-oben-626x626.png', alt: 'One-piece boil-and-bite mouthpiece', cap: 'Boil-and-bite: one heat-moulded piece, fitted at home. Bulkier, and the fixed kind is the weak version.', href: 'https://somnishop.com/shop/schnarchschienen/alle-schnarchschienen/snorflex/', credit: 'Source page' },
         ]),
-      ], { by: 'curator · deep research Dec 20, 2026', v: 2 }),
+      ], { by: 'curator · deep research Dec 20, 2026', v: 3 }),
 
       K.c.section('Get assessed first if any of these fit', [
         h('div', {}, [
@@ -57,7 +59,7 @@ Kit.register({
           'Snoring with a big impact on either of your sleep, or lifestyle changes not helping.',
         ].map((t) => h('div', { class: 'li' }, h('span', {}, t)))),
         h('div', { class: 'hint' }, 'A mouthpiece can quiet the noise while pauses continue, so these mean doctor and possibly a sleep test before self-treating. Dentists screen and fit; they do not diagnose apnea.'),
-      ], { by: 'NHS, Mayo Clinic (read)', v: 2 }),
+      ], { by: 'NHS, Mayo Clinic (read)', v: 3 }),
 
       K.c.section('Your four notes, checked', [
         h('table', { class: 'tbl' }, h('tbody', {},
@@ -69,7 +71,7 @@ Kit.register({
           h('tr', {}, h('td', {}, 'Mandibular device, Dec 23'), h('td', {}, 'See tl;dr. Adjustment runs over several weeks under the dentist; early jaw soreness, extra saliva or dry mouth usually settle.')),
         )),
         h('div', { class: 'hint' }, 'Also sourced, unglamorous: side-sleeping helps if it is worse on your back; alcohol close to bedtime and sedatives relax throat muscles (prescribed ones are a doctor conversation, not a stop-on-your-own); weight and not smoking are on both NHS and Mayo lists.'),
-      ], { by: 'Mayo, NHS, Canadian product info (read)', v: 2 }),
+      ], { by: 'Mayo, NHS, Canadian product info (read)', v: 3 }),
 
       K.c.section('The first nights', [
         h('div', { class: 'moons' }, Array.from({ length: 7 }, (_, i) => { const n = 'n' + (i + 1), lvl = nights[n] || 0;
@@ -77,13 +79,14 @@ Kit.register({
         h('div', { class: 'hint' }, marked === 7
           ? 'First week marked. Take these seven to the dentist, with how long morning jaw soreness lasts and whether it stayed in all night.'
           : 'Tap each morning, not at bedtime: quiet, ok or rough. Rough is data for the dentist, not failure. Change one variable at a time during titration weeks so the marks mean something.'),
+        h('div', { class: 'hint' }, 'Fitting is titration, not one setting: gradual adjustments to balance effect against tooth and jaw side effects, and comfort is what keeps it in all night. A repeat sleep test may be needed to confirm it is working. (ResMed, device maker, read Dec 24, 2026)'),
         h('div', { class: 'hint' }, 'Stop-and-ask signals (curator suggestion): one painful or loose tooth, jaw pain lasting through the day, locking or clicking, or a bite still wrong hours after removal. Call the fitting dentist rather than advancing further.'),
-      ], { by: 'curator · tracker kept from v1', v: 2 }),
+      ], { by: 'curator · tracker kept from v1, ResMed read Dec 24, 2026', v: 3 }),
 
       K.c.section('Open questions', [K.c.questions(id, [
         { key: 'who', q: 'Who is fitting it?', options: ['Dentist', 'Boil-and-bite from a shop', 'Not sure'] },
         { key: 'kat', q: 'What would help Kat most about this?', why: 'The capsule sits under Kat Proactivity, so I assume it is about her sleep.' },
-      ])], { by: 'curator', v: 2 }),
+      ])], { by: 'curator', v: 3 }),
 
       K.c.section('Keep reading', [K.c.sources([
         { title: 'Snoring: when to see a doctor', site: 'nhs.uk', url: 'https://www.nhs.uk/symptoms/snoring/', state: 'read' },
@@ -97,8 +100,8 @@ Kit.register({
         { title: 'Oxymetazoline nasal spray, Canadian product info', site: 'rexall.ca', url: 'https://www.rexall.ca/article/drug/view/id/5772', state: 'read', note: 'max 3 days' },
         { title: 'Ontario ADP: respiratory equipment', site: 'ontario.ca', url: 'https://www.ontario.ca/page/respiratory-equipment-and-supplies', state: 'read', note: 'oral appliances not covered' },
         { title: 'Oral appliance vs CPAP costs, Ontario', site: 'newmarketdentist.ca', url: 'https://www.newmarketdentist.ca/blog/sleep-apnea-oral-appliance-vs-cpap/', state: 'read', note: 'clinic page, Dec 2026' },
-        { title: 'Mandibular advancement devices: how they work', site: 'resmed.com', url: 'https://www.resmed.com/en-us/sleep-health/blog/mandibular-advancement-device-sleep-apnea/', state: 'snippet', note: 'device maker, not opened' },
-      ])], { by: 'research · Dec 20, 2026', v: 2 }),
+        { title: 'Mandibular advancement devices: how they work', site: 'resmed.com', url: 'https://www.resmed.com/en-us/sleep-health/blog/mandibular-advancement-device-sleep-apnea/', state: 'read', note: 'device maker, read Dec 24, 2026; CPAP still more effective, custom fit and titration' },
+      ])], { by: 'research · Dec 20, 2026, ResMed read Dec 24, 2026', v: 3 }),
     );
   },
 });
