@@ -1,4 +1,4 @@
-create table if not exists public.omokage_habits (
+create table public.omokage_habits (
   user_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
   id         text not null,
   name       text not null check (btrim(name) <> ''),
@@ -15,7 +15,5 @@ comment on table public.omokage_habits is 'Present > Habits: small things he may
 alter table public.omokage_habits enable row level security;
 revoke all on public.omokage_habits from anon;
 grant select, insert, update, delete on public.omokage_habits to authenticated;
-drop policy if exists "own rows" on public.omokage_habits;
 create policy "own rows" on public.omokage_habits for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
-drop trigger if exists omokage_habits_touch on public.omokage_habits;
 create trigger omokage_habits_touch before update on public.omokage_habits for each row execute function public.pulse_touch();
