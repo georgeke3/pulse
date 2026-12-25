@@ -113,6 +113,10 @@ export const useImg = (id: string | undefined, kind: 'full' | 'thumb' = 'thumb')
   return id ? url : null;
 };
 
+/** An object URL for a thumbnail, for drawing on a canvas (kept for the session). */
+const drawn = new Map<string, Promise<string | null>>();
+export const getThumbUrl = (id: string) => { let p = drawn.get(id); if (!p) { p = fetchBlob(id, 'thumb').then(b => (b ? URL.createObjectURL(b) : null)); drawn.set(id, p); } return p; };
+
 const toPng = async (b: Blob): Promise<Blob> => {
   const bmp = await createImageBitmap(b, { imageOrientation: 'from-image' } as ImageBitmapOptions);
   const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;

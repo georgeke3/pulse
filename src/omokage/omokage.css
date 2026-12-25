@@ -256,3 +256,54 @@ html, body { margin: 0; background: #FAF8F3; overscroll-behavior: none; }
 @keyframes skyflood { from { opacity: .5; } 70% { opacity: .36; } to { opacity: .24; transform: scale(32); } }
 @media (max-height: 720px) { .omk .sky .opt { min-height: 92px; padding: 10px 12px; } }
 @media (prefers-reduced-motion: reduce) { .omk .sky *, .omk .sky .opt.hit::before { animation: none !important; transition: none !important; } }
+
+/* Future's home: capsules as painted icons */
+.omk .moon { position: absolute; z-index: 0; border-radius: 50%; background: rgba(240, 214, 160, .5); color: #8A6A2E; }
+.omk .moon b { position: absolute; font: 500 9.5px/1 var(--sans); letter-spacing: 0; }
+.omk .tab .moon { right: -2px; top: 0; width: 18px; height: 18px; }
+.omk .tab .moon b { inset: 0; line-height: 18px; text-align: center; }
+.omk .tab:not(.on) .moon { background: rgba(240, 214, 160, .24); color: var(--ink2); }
+.omk .fh { position: relative; margin: 0 -24px; padding: 8px 20px 112px; }
+.omk .fh-h { display: flex; justify-content: space-between; align-items: baseline; width: 100%; min-height: 40px; text-align: left; }
+.omk .fh-h h2 { font: 400 19px/1.1 var(--serif); padding-left: 2px; }
+.omk .fh-h span { font: 400 15px var(--serif); color: var(--ink2); padding: 8px 2px 8px 24px; }
+.omk .fh-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px 4px; margin-bottom: 22px; }
+.omk .fh-c { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; transition: transform .18s var(--ease), opacity .25s; -webkit-touch-callout: none; touch-action: pan-y; }
+.omk .fh-c:active { transform: scale(.94); }
+.omk .fh-c.held { transform: scale(1.12); }
+.omk .fh-w { position: relative; display: block; }
+.omk .fh-w .moon { right: -5px; top: -5px; width: 24px; height: 24px; background: #F5E6C6; }
+.omk .fh-w .moon b { right: 4px; top: 4px; font-weight: 600; font-size: 10px; }
+.omk .fh-o { position: relative; z-index: 1; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 5px 14px rgba(43, 50, 71, .11), inset 0 0 0 1px rgba(255, 255, 255, .8); }
+.omk .fh-o img { width: 50px; height: 50px; object-fit: contain; pointer-events: none; }
+.omk .fh-n { font: 500 11.5px/1.2 var(--sans); max-width: 84px; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.omk .fh-c.off .fh-o { opacity: .6; filter: saturate(.5); }
+.omk .fh-c.off .fh-n { color: var(--ink2); font-weight: 400; }
+.omk .fh-l { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 8px; }
+.omk .fh-l button { font-size: 12.5px; color: var(--ink2); padding: 12px 8px; }
+.omk .fh-bar { position: absolute; left: 16px; right: 16px; bottom: 10px; z-index: 4; height: 62px; display: flex; align-items: center; border-radius: 31px; background: #FBFCFE; box-shadow: 0 10px 28px rgba(43, 50, 71, .17); }
+.omk .fh-s { flex: 1; height: 62px; display: flex; align-items: center; text-align: left; font-size: 19px; }
+.omk .fh-fan { position: relative; width: 94px; height: 62px; flex: none; }
+.omk .fh-leaf { position: absolute; left: 30px; top: 9px; width: 34px; height: 44px; border-radius: 7px; overflow: hidden; background: #FBF6E8; box-shadow: 0 2px 7px rgba(43, 50, 71, .2); }
+.omk .fh-leaf img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.omk .fh-leaf span { display: block; font-size: 5.5px; line-height: 1.3; padding: 5px 4px; overflow-wrap: anywhere; }
+.omk .fh-pop { position: fixed; z-index: 31; transform: translateX(-50%); display: flex; align-items: center; height: 46px; border-radius: 23px; background: #FBFCFE; box-shadow: 0 10px 30px rgba(43, 50, 71, .26); font: 400 16px var(--serif); animation: enter .18s var(--ease); white-space: nowrap; }
+.omk .fh-pop button { height: 46px; padding: 0 20px; }
+.omk .fh-pop i { width: 1px; height: 20px; background: rgba(43, 50, 71, .14); }
+
+/* half sheet */
+.omk .half-bg { position: absolute; inset: 0; background: rgba(43, 50, 71, .26); animation: veil .2s ease-out; }
+.omk .half-p { position: absolute; left: 0; right: 0; max-height: 82%; overflow-y: auto; border-radius: 26px 26px 0 0; background: #FBFAF7; box-shadow: 0 -12px 40px rgba(43, 50, 71, .2); animation: half .32s var(--ease); }
+.omk .half-h { height: 28px; display: grid; place-items: center; touch-action: none; }
+.omk .half-h i { width: 36px; height: 4px; border-radius: 2px; background: rgba(43, 50, 71, .16); }
+@keyframes half { from { translate: 0 60%; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+
+/* the sorter */
+.omk.sorter { position: fixed; inset: 0; z-index: 60; height: auto; animation: veil .28s ease-out; }
+.omk.sorter canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.omk.sorter .so-t { position: absolute; left: 0; right: 0; top: var(--top); padding: 2px 10px; display: flex; justify-content: space-between; pointer-events: none; }
+.omk.sorter .so-t button { pointer-events: auto; height: 44px; padding: 0 12px; font: 400 16px var(--serif); }
+.omk.sorter .so-t button:disabled { opacity: .3; }
+.omk.sorter .so-e { position: absolute; left: 24px; right: 24px; bottom: calc(18px + var(--bot)); display: flex; gap: 10px; justify-content: center; animation: enter .5s both; }
+.omk.sorter .so-e button { height: 50px; padding: 0 28px; border-radius: 25px; font: 400 17px var(--serif); }
+@media (prefers-reduced-motion: reduce) { .omk .half-p, .omk.sorter { animation: none; } }

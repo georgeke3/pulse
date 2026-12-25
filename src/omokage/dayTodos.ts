@@ -28,11 +28,19 @@ export const plan = (rows: DayTodo[], today: string) => {
   return { open, done, upcoming };
 };
 
+/** How many are left on today's list, for the tab: fetched on open, then follows the list wherever it is being checked off. */
+export const useTodayLeft = () => {
+  useDayTodos();
+  const [n, setN] = useState(() => plan(load(), todayStr()).open.length);
+  useEffect(() => { const f = () => setN(plan(load(), todayStr()).open.length); f(); window.addEventListener('omk-daytodos', f); document.addEventListener('visibilitychange', f); return () => { window.removeEventListener('omk-daytodos', f); document.removeEventListener('visibilitychange', f); }; }, []);
+  return n;
+};
+
 export const useDayTodos = () => {
   const uid = useCloudSession()?.user.id;
   const [rows, setRows] = useState<DayTodo[]>(load);
   const ref = useRef(rows); ref.current = rows;
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch { /* quota */ } }, [rows]);
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch { /* quota */ } window.dispatchEvent(new Event('omk-daytodos')); }, [rows]);
 
   useEffect(() => {
     if (!cloud || !uid) return;

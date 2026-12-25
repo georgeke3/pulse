@@ -125,7 +125,7 @@
         r.push({ x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width) }); });
       const j = JSON.stringify(r); if (j !== lastR) { lastR = j; send({ op: 'mics', rects: r }); }
     }, 120);
-    return { db, dict, close: () => send({ op: 'close' }), open: (item) => send({ op: 'open', item }) };
+    return { db, dict, close: () => send({ op: 'close' }), pieces: () => send({ op: 'pieces' }), open: (item) => send({ op: 'open', item }) };
   }
   K.close = null;
   async function connect() {
@@ -314,9 +314,9 @@
           h('span', { class: 'st ' + (run ? 'read' : '') }, run ? 'Handled in v' + run.version : 'Waiting for next run')), f.text ? h('p', {}, f.text) : null, run && run.summary ? h('div', { class: 'hint' }, run.summary) : null); })) : h('div', { class: 'hint' }, 'Nothing yet')], { bare: false });
     app().replaceChildren(h('div', { class: 'screen it-' + id, style: theme(id) + ';font-family:' + (m.theme['--sans'] || 'var(--sans)') }, h('div', { class: 'wrap' },
       h('div', { class: 'top' }, h('button', { class: 'ib', type: 'button', 'aria-label': 'Back to queue', onClick: () => { if (K.focused && K.close) K.close(); else location.hash = ''; } }, K.ico.back()),
-        h('div', { class: 'chips' }, HOST && m.item && K.bridge ? h('button', { class: 'chip', type: 'button', onClick: () => K.bridge.open(m.item) }, 'Open source') : null, h('span', { class: 'chip' }, 'v' + m.version), h('span', { class: 'chip' + (st === 'changing' ? ' on' : '') }, { proposed: 'New', revised: 'Updated', changing: 'Changing', kept: 'Kept', declined: 'Passed' }[st]))),
-      body, m.feedback === false && !fbs.length ? null : notes,
-      m.feedback === false ? null : h('div', { class: 'dock' }, K.micBtn('Dictate feedback'),
+        K.focused && K.bridge ? h('button', { class: 'quiet', type: 'button', onClick: () => K.bridge.pieces() }, 'Pieces') : h('div', { class: 'chips' }, HOST && m.item && K.bridge ? h('button', { class: 'chip', type: 'button', onClick: () => K.bridge.open(m.item) }, 'Open source') : null, h('span', { class: 'chip' }, 'v' + m.version), h('span', { class: 'chip' + (st === 'changing' ? ' on' : '') }, { proposed: 'New', revised: 'Updated', changing: 'Changing', kept: 'Kept', declined: 'Passed' }[st]))),
+      body, m.feedback === false && !fbs.length ? null : K.focused && !fbs.length ? null : notes,
+      m.feedback === false ? null : K.focused ? h('button', { class: 'quiet end', type: 'button', onClick: () => K.ask(id, null, 'change') }, 'Change something') : h('div', { class: 'dock' }, K.micBtn('Dictate feedback'),
         h('button', { class: 'btn pri', type: 'button', onClick: () => { addFeedback(id, { decision: 'keep', text: '' }); K.toast('Kept', { label: 'Add a note', fn: () => K.ask(id, null, 'keep') }); } }, 'Keep'),
         h('button', { class: 'btn', type: 'button', onClick: () => K.ask(id, null, 'change') }, 'Change…'),
         h('button', { class: 'btn sub', type: 'button', onClick: () => { addFeedback(id, { decision: 'no', text: '' }); K.toast('Passed', { label: 'Say why', fn: () => K.ask(id, null, 'no') }); } }, 'No')))));
@@ -332,6 +332,11 @@
         h('pre', { class: 'code' }, Object.keys(K.c).join('\n')),
         h('button', { class: 'btn pri', type: 'button', onClick: closeSheet }, 'Close'))));
   }
+  /* inside a capsule: the left edge goes back, a sideways swipe goes to the pieces */
+  let sw = null;
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; let n = e.target, side = false; while (n && n !== document.body) { if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(n).overflowX)) side = true; n = n.parentElement; } sw = K.focused && e.touches.length === 1 && !document.getElementById('sheet').firstChild ? { x: t.clientX, y: t.clientY, side } : null; }, { passive: true });
+  document.addEventListener('touchend', (e) => { const a = sw; sw = null; if (!a || !K.bridge) return; const t = e.changedTouches[0], dx = t.clientX - a.x, dy = Math.abs(t.clientY - a.y);
+    if (a.x < 28 && dx > 64 && dx > dy * 1.5) K.close(); else if (!a.side && dx < -80 && -dx > dy * 2) K.bridge.pieces(); }, { passive: true });
   let scrollMem = {};
   function render() {
     const hash = location.hash.replace('#', ''), id = hash.startsWith('doss-') ? hash.slice(5) : null;

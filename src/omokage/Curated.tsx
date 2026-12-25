@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { cloud, useCloudSession } from '../cloudClient';
 import { stopDictation } from './dictation';
 import { Mic } from './Mic';
+import { growIn } from './zoom';
 
 type Rows = Record<string, unknown>;
 
@@ -20,43 +21,13 @@ const frameEl = () => {
   return shared;
 };
 export const preloadCurated = () => { frameEl(); };
-interface Entry { id: string; title: string; category: string; version: number; item?: string }
-/** a page made from chats: its content is a private row (pages/<id>), since public/curator can be read by anyone */
-interface Page { off?: boolean; meta?: { title: string; category: string; version?: number } }
-export interface KeptPage { id: string; title: string; category: string }
-
 const load = async (): Promise<Rows> => {
   if (!cloud) return {};
   const rows = (await cloud.request('GET', 'omokage_curator', { query: { select: 'path,data', limit: '5000' } })) as { path: string; data: unknown }[] | null;
   return Object.fromEntries((rows ?? []).map(r => [r.path, r.data]));
 };
 
-/** How many curated pages are waiting for a look (new or updated). */
-export const useCuratedCount = (tick?: unknown) => {
-  const s = useCloudSession();
-  const [kept, setKept] = useState<KeptPage[]>([]);
-  const [n, setN] = useState(0), [has, setHas] = useState(false), [map, setMap] = useState<Map<string, string>>(new Map());
-  useEffect(() => {
-    let dead = false;
-    (async () => {
-      try {
-        preloadCurated();
-        const files = (await (await fetch('/curator/manifest.json', { cache: 'no-store' })).json()) as Entry[];
-        const rows = await load();
-        if (dead) return;
-        const made: Entry[] = Object.entries(rows).filter(([p, d]) => p.startsWith('pages/') && (d as Page)?.meta && !(d as Page).off).map(([p, d]) => { const m = (d as Page).meta!; return { id: p.slice(6), title: m.title, category: m.category, version: m.version ?? 1 }; });
-        const list = [...made, ...files];
-        setKept(made.filter(e => (rows[`dossiers/${e.id}`] as { status?: string } | undefined)?.status === 'kept'));
-        setHas(list.length > 0); setMap(new Map(list.filter(e => e.item).map(e => [e.item!, e.id])));
-        setN(list.filter(e => { const st = (rows[`dossiers/${e.id}`] as { status?: string } | undefined)?.status; return !st || st === 'proposed' || st === 'revised'; }).length);
-      } catch { /* offline: no bar */ }
-    })();
-    return () => { dead = true; };
-  }, [s?.user.id, tick]);
-  return { n, has, map, kept };
-};
-
-export const Curated = ({ onClose, focus, only, onOpenItem }: { onClose: () => void; focus?: string; only?: string[]; onOpenItem?: (id: string) => void }) => {
+export const Curated = ({ onClose, focus, only, onOpenItem, onPieces }: { onClose: () => void; focus?: string; only?: string[]; onOpenItem?: (id: string) => void; /** a capsule's look: the corner word goes to its pieces */ onPieces?: () => void }) => {
   const s = useCloudSession();
   const uid = s?.user.id;
   const frame = useRef<HTMLIFrameElement | null>(null);
@@ -77,6 +48,7 @@ export const Curated = ({ onClose, focus, only, onOpenItem }: { onClose: () => v
       if (!m || m.kit !== 1 || e.source !== frame.current?.contentWindow) return;
       if (m.op === 'list') { void push(); show(); }
       else if (m.op === 'close') onClose();
+      else if (m.op === 'pieces') onPieces?.();
       else if (m.op === 'open' && typeof (m as { item?: unknown }).item === 'string') onOpenItem?.((m as unknown as { item: string }).item);
       else if (m.op === 'set' && cloud && uid && m.path) {
         rows.current = { ...rows.current, [m.path]: m.data }; last.current = JSON.stringify(rows.current);
@@ -87,11 +59,11 @@ export const Curated = ({ onClose, focus, only, onOpenItem }: { onClose: () => v
     window.addEventListener('message', onMsg);
     const t = setInterval(() => { if (!document.hidden) void push(); }, 8000);
     return () => { window.removeEventListener('message', onMsg); clearInterval(t); stopDictation(); };
-  }, [uid, push, show, onClose, onOpenItem]);
+  }, [uid, push, show, onClose, onOpenItem, onPieces]);
 
   useEffect(() => {
     const f = frameEl(); frame.current = f;
-    f.style.visibility = 'visible'; f.style.pointerEvents = 'auto';
+    f.style.visibility = 'visible'; f.style.pointerEvents = 'auto'; growIn(f);
     show(); void push();
     return () => { f.style.visibility = 'hidden'; f.style.pointerEvents = 'none'; };
   }, [show, push]);

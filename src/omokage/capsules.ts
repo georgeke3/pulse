@@ -3,16 +3,17 @@
 //   ROOT  ('__root')  the Future tab itself, never deleted
 //   INBOX ('Inbox' or null) where shares land, shown as a permanent capsule inside the root
 //   TRASH ('__trash') deleted things, kept 30 days
+//   ARCH  ('__arch') put away while sorting, kept for good
 //   any other value = the id of a capsule item
 // Layout per artifact lives in meta: size (a snap size), ord (manual order). Nothing else changes in the schema.
 import { useEffect } from 'react';
 import type { Item } from './items';
 
-export const ROOT = '__root', INBOX = 'Inbox', TRASH = '__trash';
+export const ROOT = '__root', INBOX = 'Inbox', TRASH = '__trash', ARCH = '__arch';
 export const isCapsule = (i: Item) => i.meta?.capsule === true;
 /** The parent capsule of an item (Inbox for anything without one). */
 export const parentOf = (i: Item) => (i.board == null || i.board === '' ? INBOX : i.board);
-export const nameOf = (id: string, byId: Map<string, Item>) => id === ROOT ? 'Future' : id === INBOX ? 'Inbox' : id === TRASH ? 'Trash' : (byId.get(id)?.title || 'Untitled');
+export const nameOf = (id: string, byId: Map<string, Item>) => id === ROOT ? 'Future' : id === INBOX ? 'Inbox' : id === TRASH ? 'Trash' : id === ARCH ? 'Archive' : (byId.get(id)?.title || 'Untitled');
 
 /** Manual order when set, otherwise newest first (new things land at the top). One scale, so a reorder can slot between. */
 export const sortKey = (i: Item) => (typeof i.meta?.ord === 'number' ? (i.meta.ord as number) : -Date.parse(i.at) / 1000);
@@ -38,7 +39,7 @@ export const capsuleIdFor = (name: string) => {
   return `${a}-${b.slice(0, 4)}-4${b.slice(5, 8)}-a${c.slice(1, 4)}-${c.slice(4)}${d}`;
 };
 
-const RESERVED = new Set([ROOT, INBOX, TRASH, '']);
+const RESERVED = new Set([ROOT, INBOX, TRASH, ARCH, '']);
 /**
  * Older pins name their board instead of pointing at a capsule (old boards, or the iOS Shortcut sending `board: "Recipes"`).
  * Turn each such name into a capsule in the root and point its items at it. Idempotent; runs whenever items change.

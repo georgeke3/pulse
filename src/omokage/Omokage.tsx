@@ -24,6 +24,12 @@ import { NavBar } from './NavBar';
 import { nav, useNavInfo, useNavState } from './nav';
 import { useApp } from '../store';
 import { refreshSub, useBadge } from './reminders';
+import { preloadCurated } from './Curated';
+import { useFutureNew } from './looks';
+import { useTodayLeft } from './dayTodos';
+import { reviewDue, useProposals } from './threads';
+import { useAsk } from './questions';
+import { isPulseDay } from './daily';
 import './omokage.css';
 
 const TABS: { m: Mode; label: string }[] = [{ m: 'home', label: 'Home' }, { m: 'past', label: 'Past' }, { m: 'present', label: 'Present' }, { m: 'future', label: 'Future' }];
@@ -53,6 +59,10 @@ const Inner = () => {
   useBadge();
   useAutoRead();
   const nq = state.config.daily_questions.length;
+  // what each tab is holding for him: things to look at in Past, what is left today in Present, capsules with something new in Future
+  const { open: props } = useProposals(), { open: ask } = useAsk(), left = useTodayLeft(), fresh = useFutureNew(), td = state.days[todayStr()];
+  const waiting: Record<Mode, number> = { home: 0, past: (reviewDue(props) ? props.length : 0) + (ask ? 1 : 0), present: left + (isPulseDay(todayStr()) && Object.keys(td?.answers ?? {}).length < nq ? 1 : 0), future: fresh };
+  useEffect(() => { if (mode === 'future') preloadCurated(); }, [mode]);
   const [pulse, setPulse] = useNavState<{ day?: string } | null>('app.pulse', null);
   const [settings, setSettings] = useNavState('app.settings', false);
   const [balance, setBalance] = useNavState('app.balance', false);
@@ -134,7 +144,7 @@ const Inner = () => {
       <nav className="tabs">
         {TABS.map(t => (
           <button key={t.m} className={`tab ${mode === t.m ? 'on' : ''}`} onClick={() => { if (mode !== t.m) haptic(6); nav.tab(t.m); }} aria-current={mode === t.m ? 'page' : undefined}>
-            <span className="ic"><Glyph mode={t.m} on={mode === t.m} /></span>{t.label}
+            <span className="ic">{waiting[t.m] > 0 && <span className="moon" aria-label={`${waiting[t.m]} waiting`}><b>{waiting[t.m] > 99 ? '99' : waiting[t.m]}</b></span>}<Glyph mode={t.m} on={mode === t.m} /></span>{t.label}
           </button>
         ))}
       </nav>

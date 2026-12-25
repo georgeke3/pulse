@@ -11,7 +11,7 @@ export interface Item {
 /** A dump copied in from another app each morning (public.omokage_pull): the app's name. It is edited over there, not here. */
 const APPS: Record<string, string> = { mila: 'Mila', arcs: 'Arcs', wings: 'Wings' };
 export const srcOf = (i: { meta?: Record<string, unknown> }) => (typeof i.meta?.src === 'string' ? APPS[i.meta.src] ?? i.meta.src : null);
-interface Ctx { items: Item[]; add: (i: Omit<Item, 'id' | 'at' | 'day'> & { day?: string; id?: string }) => string; put: (i: Item) => void; remove: (id: string) => void; update: (id: string, patch: Partial<Pick<Item, 'board' | 'body' | 'meta' | 'title' | 'day'>>) => void }
+interface Ctx { items: Item[]; /** the list has come back from the server since opening */ synced: boolean; add: (i: Omit<Item, 'id' | 'at' | 'day'> & { day?: string; id?: string }) => string; put: (i: Item) => void; remove: (id: string) => void; update: (id: string, patch: Partial<Pick<Item, 'board' | 'body' | 'meta' | 'title' | 'day'>>) => void }
 const C = createContext<Ctx | null>(null);
 const KEY = 'omokage_items_v1';
 const load = (): Item[] => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
@@ -20,6 +20,7 @@ export const ItemsProvider = ({ children }: { children: React.ReactNode }) => {
   const [items, setItems] = useState<Item[]>(load);
   const session = useCloudSession();
   const uid = session?.user.id;
+  const [synced, setSynced] = useState(false);
   const pending = useRef<Item[]>([]);
   const itemsRef = useRef(items); itemsRef.current = items;
 
@@ -39,7 +40,7 @@ export const ItemsProvider = ({ children }: { children: React.ReactNode }) => {
         const ids = new Set(server.map(s => s.id));
         const local = load().filter(l => !ids.has(l.id));
         if (local.length) await cl.request('POST', 'omokage_items', { query: { on_conflict: 'user_id,id' }, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: local.map(l => ({ ...l, user_id: uid })) });
-        if (!dead) setItems([...server, ...local].sort((a, b) => b.at.localeCompare(a.at)));
+        if (!dead) { setItems([...server, ...local].sort((a, b) => b.at.localeCompare(a.at))); setSynced(true); }
       } catch (e) { console.error('omokage items sync', e); }
     };
     void run();
@@ -81,7 +82,7 @@ export const ItemsProvider = ({ children }: { children: React.ReactNode }) => {
   }, [uid]);
 
   const shown = useMemo(() => items.filter(i => !i.meta?.off), [items]);   // copies he hid, or that are gone at the source
-  const v = useMemo(() => ({ items: shown, add, put, remove, update }), [shown, add, put, remove, update]);
+  const v = useMemo(() => ({ items: shown, synced, add, put, remove, update }), [shown, synced, add, put, remove, update]);
   return <C.Provider value={v}>{children}</C.Provider>;
 };
 export const useItems = () => { const c = useContext(C); if (!c) throw new Error('ItemsProvider missing'); return c; };
