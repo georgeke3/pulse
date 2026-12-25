@@ -14,6 +14,7 @@ import { Sym } from './Sym';
 import { Typing } from './Typing';
 import { useDayTodos } from './dayTodos';
 import { TodayList } from './TodayList';
+import { Habits } from './Habits';
 import { DoneNoteBar, useDoneNote } from './doneNote';
 import { useNavState } from './nav';
 import { GOLD, INK, INK2, SKY, ago, dayNow, dstr, fromDstr, getCutoff, todayStr } from './skins';
@@ -68,8 +69,8 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
   const { items, add, update, remove } = useItems();
   const [edit, setEdit] = useNavState<string | 'new' | null>('present.dump', null);
   // the to-do list is the default; the key marks the other tab, since nav treats an unset key and `false` as the same
-  const [showDump, setShowDump] = useNavState<boolean>('present.feed', false, 'replace');
-  const showToday = !showDump;
+  const [sub, setSub] = useNavState<false | 'dump' | 'habits'>('present.sub', false, 'replace');
+  const showToday = !sub, showDump = sub === 'dump';
   const todo = useDayTodos();
   const doneNote = useDoneNote(todo);
   const [about, setAbout] = useState<About>({ from: todayStr() });
@@ -105,14 +106,15 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
       )}
 
       <div style={{ display: 'flex', gap: 22, alignItems: 'baseline', padding: '0 0 8px' }}>
-        <button className="it press" onClick={() => { haptic(4); setShowDump(false); }} style={{ fontSize: 18, color: showToday ? INK : INK2, opacity: showToday ? 1 : .7 }}>Today{todo.open.length > 0 ? ` · ${todo.open.length}` : ''}</button>
-        <button className="it press" onClick={() => { haptic(4); setShowDump(true); }} style={{ fontSize: 18, color: showToday ? INK2 : INK, opacity: showToday ? .7 : 1 }}>Dump</button>
+        {([[false, `Today${todo.open.length > 0 ? ` · ${todo.open.length}` : ''}`], ['habits', 'Habits'], ['dump', 'Dump']] as [typeof sub, string][]).map(([k, label]) => (
+          <button key={label} className="it press" aria-pressed={sub === k} onClick={() => { haptic(4); setSub(k); }} style={{ fontSize: 18, color: sub === k ? INK : INK2, opacity: sub === k ? 1 : .7 }}>{label}</button>))}
       </div>
 
-      <div className="scroll grow" onScroll={e => { const t = e.currentTarget; if (!showToday && upTo < recent.length && t.scrollHeight - t.scrollTop - t.clientHeight < 900) setUpTo(k => k + 60); }} style={{ margin: '-14px -24px 0', padding: '14px 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 64px), transparent)' }}>
+      <div className="scroll grow" onScroll={e => { const t = e.currentTarget; if (showDump && upTo < recent.length && t.scrollHeight - t.scrollTop - t.clientHeight < 900) setUpTo(k => k + 60); }} style={{ margin: '-14px -24px 0', padding: '14px 24px 28px', maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 64px), transparent)' }}>
         {showToday && <TodayList todo={todo} say={doneNote} />}
-        {!showToday && recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
-        {!showToday && recent.slice(0, upTo).map((i, n) => {
+        {sub === 'habits' && <Habits />}
+        {showDump && recent.length === 0 && <div className="it" style={{ fontSize: 17, color: INK2, padding: '28px 0' }}>Nothing dumped yet.</div>}
+        {showDump && recent.slice(0, upTo).map((i, n) => {
           const when = group(i.at), prev = n > 0 ? group(recent[n - 1].at) : null, next = recent[n + 1] ? group(recent[n + 1].at) : null;
           const body = i.body.trim(), cut = body.search(/(?<=[.!?])\s|\n/), head = cut > 0 && cut <= 90 ? body.slice(0, cut) : body.length > 90 ? body.slice(0, body.lastIndexOf(' ', 90) > 20 ? body.lastIndexOf(' ', 90) : 90) : body;
           const rest = body.slice(head.length).trim();

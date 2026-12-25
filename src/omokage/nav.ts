@@ -26,7 +26,7 @@ const cur = () => H[I];
 export const view = () => cur().view;
 
 /** keys that are an overlay (sheet / modal / viewer) rather than a page */
-export const SHEETS = ['app.pulse', 'app.balance', 'app.pulsetrend', 'app.settings', 'app.dump', 'home.mottos', 'app.mottos', 'past.w', 'future.compose', 'future.view', 'future.editing', 'future.page', 'future.sheet', 'future.move', 'future.sort', 'future.capedit', 'present.draft', 'present.managing', 'present.more', 'present.list', 'present.detail', 'present.dump'];
+export const SHEETS = ['app.pulse', 'app.balance', 'app.pulsetrend', 'app.settings', 'app.dump', 'home.mottos', 'app.mottos', 'past.w', 'future.compose', 'future.view', 'future.editing', 'future.page', 'future.sheet', 'future.move', 'future.sort', 'future.capedit', 'present.draft', 'present.managing', 'present.more', 'present.list', 'present.detail', 'present.habit', 'present.dump'];
 const same = (a: unknown, b: unknown) => { if (a === b || ((a == null || a === false) && (b == null || b === false))) return true; try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; } };
 
 const push = (view: View, pushed?: string[], via: Entry['via'] = 'nav') => { H = [...H.slice(0, I + 1), { view, via, pushed }]; I = H.length - 1; emit(); };
@@ -94,6 +94,7 @@ export const describe = (v: View): string => {
   if (v['present.draft']) return 'Log';
   if (v['present.detail']) return 'Moment';
   if (v['present.list']) return 'Today';
+  if (v['present.habit']) return 'Habit';
   if (v['present.managing']) return 'Circles';
   if (v['home.full']) return dayName(String(v['home.full']));
   if (v['home.more']) return 'If you feel like it';

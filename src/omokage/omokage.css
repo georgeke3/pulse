@@ -307,3 +307,13 @@ html, body { margin: 0; background: #FAF8F3; overscroll-behavior: none; }
 .omk.sorter .so-e { position: absolute; left: 24px; right: 24px; bottom: calc(18px + var(--bot)); display: flex; gap: 10px; justify-content: center; animation: enter .5s both; }
 .omk.sorter .so-e button { height: 50px; padding: 0 28px; border-radius: 25px; font: 400 17px var(--serif); }
 @media (prefers-reduced-motion: reduce) { .omk .half-p, .omk.sorter { animation: none; } }
+
+/* Present › Habits */
+.omk .hb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 6px; padding: 14px 0 8px; }
+.omk .hb button { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; touch-action: pan-y; transition: transform .18s var(--ease); }
+.omk .hb button:active { transform: scale(.95); }
+.omk .hb-o { position: relative; width: 88px; height: 88px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 28%, #fff, #F5F1E8); box-shadow: 0 0 0 1px rgba(43, 50, 71, .06), 0 6px 16px rgba(43, 50, 71, .07); }
+.omk .hb-o img { width: 68px; height: 68px; object-fit: contain; pointer-events: none; opacity: .5; filter: saturate(.45); transition: opacity .5s, filter .5s; }
+.omk .hb .on .hb-o img { opacity: 1; filter: none; }
+.omk .hb-n { font: 400 15px/1.25 var(--serif); text-align: center; max-width: 108px; color: var(--ink2); }
+.omk .hb .on .hb-n { color: var(--ink); }
