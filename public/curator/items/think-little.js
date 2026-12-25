@@ -1,9 +1,9 @@
 /* Idea · Think Little. Flavour: an annotated essay on parchment. Concentric rings for scales of care, a source-conflict timeline. */
 Kit.register({
   meta: {
-    id: 'think-little', title: 'Think Little', category: 'idea', version: 4, status: 'revised',
+    id: 'think-little', title: 'Think Little', category: 'idea', version: 5, status: 'revised',
     horizon: { kind: 'someday', value: 'Someday' }, by: 'curator',
-    gist: 'Wendell Berry against Think Big: start one small discipline at home. Timeline checked Dec 22, 2026, sources read.',
+    gist: 'Wendell Berry against Think Big: start one small discipline at home. Timeline checked Dec 22, 2026; Maya Sheth link dead Dec 25.',
     origin: 'Future › Inbox, link saved Nov 28 (berrycenter.org)',
     theme: { '--bg': '#EEE6D2', '--card': '#F8F2E3', '--ink': '#2C2B24', '--mute': '#5C5849', '--line': '#D8CDB0', '--accent': '#3F5A3A', '--soft': '#DDD2B3', '--on': '#F8F2E3',
       '--serif': 'Newsreader, Georgia, serif', '--sans': '"Public Sans", system-ui, sans-serif' },
@@ -42,10 +42,10 @@ Kit.register({
         { text: 'Think Big has been the national habit. Berry offers Think Little as the better motto.', src: 'The Point, quoting the essay (read Dec 22, 2026)' },
         { text: 'While governments study and fund, little gets done. The person who starts alone is already solving the problem.', src: 'The Point, quoting the essay (read Dec 22, 2026)' },
         { text: 'The public and private crises are one. Environment, war and oppression connect to how each person lives.', src: 'Grist (read Dec 22, 2026)' },
-        { text: 'Organise at the scale of community and act as you organise, instead of only making laws.', src: 'Maya Sheth reading notes (read Dec 22, 2026)' },
+        { text: 'Organise at the scale of community and act as you organise, instead of only making laws.', src: 'Maya Sheth reading notes (read Dec 22, 2026; link dead Dec 25)' },
         { text: 'The counter-view: Scialabba calls it splendid prose and disastrous advice, a private answer where global problems need a global response. The Point pushes back: Berry is arguing public and private justice are one, not that gardens alone save the world.', src: 'The Point (read Dec 22, 2026). Shown beside Berry, not merged.' },
         { text: 'My read for you: your two notes (healthy digital use, bringing Mila along) are already the essay applied at Home and Mila. The open part is Town.', src: 'curator · suggestion' },
-      ])], { by: 'curator · sources read Dec 22, 2026', v: 4 }),
+      ])], { by: 'curator · sources read Dec 22, 2026; link checked Dec 25', v: 5 }),
 
       K.c.section('Scales of care', [
         svg,
@@ -73,13 +73,13 @@ Kit.register({
         { title: 'Think Little, read by Nick Offerman', site: 'thekidshouldseethis.com', note: 'page read Dec 22, 2026; video not watched', url: 'https://thekidshouldseethis.com/post/think-little-by-wendell-berry-read-by-nick-offerman', state: 'read' },
         { title: 'How to think little, with Mary Berry', site: 'everand.com', note: 'podcast, episode page read Dec 22, 2026; audio not listened', url: 'https://www.everand.com/podcast/594533910/S2E30-How-to-think-little-w-Mary-Berry-Executive-Director-of-The-Berry-Center', state: 'read' },
         { title: 'Think Little and A Native Hill', site: 'penguinrandomhouse.com', note: 'read Dec 22, 2026', url: 'https://www.penguinrandomhouse.com/books/675442/think-little-by-wendell-berry/', state: 'read' },
-        { title: 'Wendell Berry on Think Little, notes', site: 'mayasheth.github.io', note: 'read Dec 22, 2026', url: 'https://mayasheth.github.io/2022/02/12/the-world-ending-fire', state: 'read' },
+        { title: 'Wendell Berry on Think Little, notes', site: 'mayasheth.github.io', note: 'read Dec 22, 2026; link 404 Dec 24-25, no Wayback snapshot', url: 'https://mayasheth.github.io/2022/02/12/the-world-ending-fire', state: 'blocked' },
         { title: 'Wendell Berry: life on Earth', site: 'grist.org', note: 'read Dec 22, 2026; says written 1972, see Timeline', url: 'https://grist.org/culture/wendell-berry-life-on-earth-legacy-essay/', state: 'read' },
         { title: 'Review of Berry collected essays (Scialabba)', site: 'thepointmag.com', note: 'read Dec 22, 2026', url: 'https://thepointmag.com/?p=178751', state: 'read' },
         { title: 'Your saved link: Think Little (full essay)', site: 'berrycenter.org', url: 'https://berrycenter.org/2017/03/26/think-little-wendell-berry/', state: 'read', note: 'read Dec 20, 2026' },
         { title: 'Wendell Berry biography', site: 'britannica.com', url: 'https://britannica.com/biography/Wendell-Berry', state: 'read', note: 'birth and death dates' },
         { title: 'Whole Earth Catalog, September 1970 (full text)', site: 'archive.org', url: 'https://archive.org/stream/sim_whole-earth-catalog_whole-earth-catalog_1970-09/sim_whole-earth-catalog_whole-earth-catalog_1970-09_djvu.txt', state: 'read', note: 'read Dec 22, 2026; September 1970 issue, Think Little in contents' },
-      ])], { by: 'research · checked Dec 22, 2026', v: 4 }),
+      ])], { by: 'research · checked Dec 25, 2026', v: 5 }),
     );
   },
 });
