@@ -9,7 +9,7 @@ export interface Item {
   board?: string | null; title?: string | null; body: string; meta?: Record<string, unknown>;
 }
 /** A dump copied in from another app each morning (public.omokage_pull): the app's name. It is edited over there, not here. */
-const APPS: Record<string, string> = { mila: 'Mila', arcs: 'Arcs', wings: 'Wings' };
+const APPS: Record<string, string> = { mila: 'Mila', arcs: 'Arcs', wings: 'Wings', kaishi: 'Kaishi' };
 export const srcOf = (i: { meta?: Record<string, unknown> }) => (typeof i.meta?.src === 'string' ? APPS[i.meta.src] ?? i.meta.src : null);
 interface Ctx { items: Item[]; /** the list has come back from the server since opening */ synced: boolean; add: (i: Omit<Item, 'id' | 'at' | 'day'> & { day?: string; id?: string }) => string; put: (i: Item) => void; remove: (id: string) => void; update: (id: string, patch: Partial<Pick<Item, 'board' | 'body' | 'meta' | 'title' | 'day'>>) => void }
 const C = createContext<Ctx | null>(null);

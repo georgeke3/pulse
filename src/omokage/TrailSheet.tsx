@@ -163,7 +163,7 @@ export const TrailSheet = ({ pick, model, onClose, onPick, onFly, onDay }: { pic
 };
 
 /** Which arcs another app's dumps say something about: training notes belong under Jumping, not under the family. */
-const SRC_ARCS: Record<string, string[]> = { wings: ['arc-jump'], mila: ['arc-fam'], arcs: ['arc-ppl', 'arc-kat'] };
+const SRC_ARCS: Record<string, string[]> = { wings: ['arc-jump'], mila: ['arc-fam'], arcs: ['arc-ppl', 'arc-kat'], kaishi: ['arc-self', 'arc-apps'] };
 const fits = (i: { meta?: Record<string, unknown> }, arc?: string) => !arc || typeof i.meta?.src !== 'string' || (SRC_ARCS[i.meta.src] ?? [arc]).includes(arc);
 
 /** What was written on a day (for one arc, or everything): the day note, dumps about it, Past answers, and the circles logged with notes. */
