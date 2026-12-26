@@ -1,13 +1,14 @@
 // Sorting the inbox. The canvas engine does the feel; this file turns inbox things into cards, guesses where they go, and saves every move.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { haptic } from '../haptics';
 import { INBOX, isCapsule, parentOf } from '../capsules';
 import { artUrl, freeIcon, iconOf } from '../capIcons';
 import { CapEdit, type CapInfo } from '../CapEdit';
 import { GROUPS, groupOf, type Group } from '../cats';
 import { getThumbUrl } from '../images';
 import { imgsOf, useItems, type Item } from '../items';
-import { homeCaps, isArchived } from '../looks';
+import { homeCaps, isArchived, subCaps } from '../looks';
 import { isNight } from '../sky';
 import { classify } from '../tiles';
 
@@ -26,7 +27,7 @@ const STOP = new Set('the and for with from that this your you are was what how 
 const words = (s: string) => new Set((s.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []).filter(w => !STOP.has(w)).map(w => w.replace(/s$/, '')));
 const textOf = (i: Item) => { const a = classify(i), l = a.link; return [a.text, l?.title, l?.text, l?.desc, l?.site].filter(Boolean).join(' '); };
 
-export interface Did { file: (id: string, cap: string) => void; make: (ids: string[], c: CapInfo) => string; archive: (id: string) => void; back: (was: Item) => void; unmake: (id: string) => void }
+export interface Did { file: (id: string, cap: string) => void; make: (ids: string[], c: CapInfo, into?: string | null) => string; archive: (id: string) => void; back: (was: Item) => void; unmake: (id: string) => void }
 export const Sorter = ({ did, onClose, onOpen, gone }: { did: Did; onClose: () => void; onOpen: (id: string) => void; /** ids dealt with on the opened page meanwhile */ gone: string[] }) => {
   const { items } = useItems();
   const cv = useRef<HTMLCanvasElement>(null), eng = useRef<{ undo: () => void; next: () => void; drop: (id: string) => void; destroy: () => void } | null>(null);
@@ -40,7 +41,9 @@ export const Sorter = ({ did, onClose, onOpen, gone }: { did: Did; onClose: () =
   useEffect(() => {
     let dead = false;
     const all = live.current, inbox = all.filter(i => i.kind === 'future' && !isCapsule(i) && parentOf(i) === INBOX).sort((a, b) => b.at.localeCompare(a.at));
+    // the ones on Future's home, then whatever is tucked inside them, however deep
     const caps = homeCaps(all).filter(c => !isArchived(c));
+    for (let k = 0; k < caps.length; k++) caps.push(...subCaps(caps[k].id, all).filter(c => !caps.includes(c)));
     // what a capsule is about: its name counts most, then what is already in it
     const about = caps.map(c => ({ id: c.id, name: words(c.title ?? ''), in: words(all.filter(i => parentOf(i) === c.id).map(textOf).join(' ')), hosts: new Set(all.filter(i => parentOf(i) === c.id).map(i => classify(i).host).filter(h => h && !/^(x|twitter)\.com$/.test(h))) }));
     const was = new Map<string, Item>();   // each thing as it was, for undo
@@ -50,7 +53,7 @@ export const Sorter = ({ did, onClose, onOpen, gone }: { did: Did; onClose: () =
       if (dead || !cv.current) return;
       eng.current = m.createSorter(cv.current, {
         items: inbox.map(thing), night, top, bot: Math.max(10, bot - 8), art: artUrl,
-        caps: caps.map(c => ({ id: c.id, n: c.title || 'Untitled', i: iconOf(c), group: groupOf(c) })),
+        caps: caps.map(c => ({ id: c.id, n: c.title || 'Untitled', i: iconOf(c), group: groupOf(c), p: c.meta?.sub ? parentOf(c) : null })),
         suggest: (id: string) => {
           const i = live.current.find(x => x.id === id); if (!i) return [];
           const w = words(textOf(i)), host = classify(i).host, sug = i.meta?.sug;
@@ -60,11 +63,11 @@ export const Sorter = ({ did, onClose, onOpen, gone }: { did: Did; onClose: () =
         fresh: (id: string, used: string[]) => { const n = live.current.find(x => x.id === id)?.meta?.sugName; return { name: typeof n === 'string' ? n : '', icon: freeIcon(id, used) }; },
         onFile: (id: string, cap: string) => { was.set(id, live.current.find(x => x.id === id)!); cb.current.did.file(id, cap); },
         onArchive: (id: string) => { was.set(id, live.current.find(x => x.id === id)!); cb.current.did.archive(id); },
-        onMake: (ids: string[], c: CapInfo) => { ids.forEach(id => was.set(id, live.current.find(x => x.id === id)!)); return cb.current.did.make(ids, c); },
+        onMake: (ids: string[], { into, ...c }: CapInfo & { into?: string | null }) => { ids.forEach(id => was.set(id, live.current.find(x => x.id === id)!)); return cb.current.did.make(ids, c, into); },
         onUndo: (h: { ids: string[]; cap?: string; made: boolean; skip: boolean }) => { if (!h.skip) h.ids.forEach(id => { const x = was.get(id); if (x) cb.current.did.back(x); }); if (h.made && h.cap) cb.current.did.unmake(h.cap); },
         onOpen: (id: string) => cb.current.onOpen(id),
         onName: (v: CapInfo, done: (r: CapInfo | null) => void) => setName({ v: { ...v, group: (v.group ?? GROUPS[1].k) as Group }, done }),
-        onState: setSt, onNow: setNow,
+        onTick: (n: number) => haptic(n), onState: setSt, onNow: setNow,
       });
     });
     return () => { dead = true; eng.current?.destroy(); eng.current = null; };

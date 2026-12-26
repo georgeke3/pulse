@@ -20,7 +20,7 @@ import { catFor, groupOf, type Group } from './cats';
 import { CapEdit } from './CapEdit';
 import { freeIcon, iconOf } from './capIcons';
 import { FutureHome } from './FutureHome';
-import { homeCaps, lookOf, newIn, useLooks } from './looks';
+import { homeCaps, lookOf, newIn, useLooks, lookNew, newWithin, subCaps } from './looks';
 import { PagePieces } from './PagePieces';
 import { Sorter } from './sorter/Sorter';
 import { growIn } from './zoom';
@@ -305,6 +305,7 @@ export const Future = () => {
   const [sorting, setSorting] = useNavState('future.sort', false);
   const [capEdit, setCapEdit] = useNavState<string | null>('future.capedit', null);
   const [dealt, setDealt] = useState<string[]>([]);
+  const [freshLook, setFreshLook] = useState<string | null>(null);   // the page just opened because it had something new
   const looks = useLooks();
   const [pre, setPre] = useState<ImgRef[]>([]);
   const [sel, setSel] = useState<Set<string> | null>(null);
@@ -351,17 +352,19 @@ export const Future = () => {
   const moveTo = (ids: string[], to: string) => {
     if (to !== ROOT && to !== INBOX) noteCap(to);
     const top = Math.min(0, ...kids(to).map(sortKey)), list = ordered(ids.map(id => byId.get(id)!).filter(Boolean));
-    list.forEach((i, k) => update(i.id, { board: to, meta: { ...(i.meta ?? {}), ord: top - list.length + k } }));
+    // a capsule put in another lives only there; back at the top level it stands on Future's home again
+    list.forEach((i, k) => { const { sub: _s, ...m } = (i.meta ?? {}) as Record<string, unknown>; update(i.id, { board: to, meta: { ...m, ...(isCapsule(i) && to !== ROOT ? { sub: true } : {}), ord: top - list.length + k } }); });
   };
   const nextIcon = (seed: string) => freeIcon(seed, all.filter(isCapsule).map(iconOf));
-  /** A capsule made while sorting or filing: it stands on Future's home. */
-  const bornCapsule = (name: string, icon: string, g: Group) => {
-    const id = add({ kind: 'future', body: '', title: name, board: ROOT, meta: { capsule: true, icon, cat: catFor(undefined, g), ord: Math.min(0, ...kids(ROOT).map(sortKey)) - 1 } });
+  /** A capsule made while sorting or filing: it stands on Future's home, or inside the one it was made in. */
+  const bornCapsule = (name: string, icon: string, g: Group, into: string = ROOT) => {
+    const id = add({ kind: 'future', body: '', title: name, board: into, meta: { capsule: true, icon, cat: catFor(undefined, g), ...(into === ROOT ? {} : { sub: true }), ord: Math.min(0, ...kids(into).map(sortKey)) - 1 } });
     navLabels.set(id, name); noteCap(id); return id;
   };
   /** Opening a capsule counts as seeing what was new in it. */
   const openCap = (c: Item) => {
     const l = lookOf(c, looks);
+    setFreshLook(l && lookNew(c, l) ? l.id : null);
     if (newIn(c, all, looks) > 0) update(c.id, { meta: { ...(c.meta ?? {}), seenV: l?.version ?? c.meta?.seenV, seenAt: new Date().toISOString() } });
     nav.go('future', { 'future.board': c.id });
   };
@@ -412,7 +415,7 @@ export const Future = () => {
       onSave={x => { update(c.id, { title: x.name || c.title, meta: { ...(c.meta ?? {}), icon: x.icon, cat: catFor(c, x.group), when: x.group === 'q' && x.when ? x.when : undefined } }); setCapEdit(null); }} />; })()}
     {sorting && <Sorter gone={dealt} onClose={() => { setSorting(false); setDealt([]); }} onOpen={id => { haptic(6); setPageId(id); }} did={{
       file: (id, to) => moveTo([id], to),
-      make: (ids, c) => { const id = bornCapsule(c.name, c.icon, c.group); ids.forEach(x => { const i = byId.get(x); if (i) update(x, { board: id }); }); return id; },
+      make: (ids, c, into) => { const id = bornCapsule(c.name, c.icon, c.group, into ?? ROOT); ids.forEach(x => { const i = byId.get(x); if (i) update(x, { board: id }); }); return id; },
       archive: id => { const i = byId.get(id); if (i) toShelf(i); },
       back: i => update(i.id, { board: i.board, meta: i.meta }),
       unmake: id => update(id, { board: TRASH, meta: { capsule: true, trashedFrom: ROOT, trashedAt: new Date().toISOString() } }),
@@ -420,7 +423,7 @@ export const Future = () => {
   </>;
   const photoItems = mine.filter(i => imgsOf(i).length);
 
-  if (showLook && look) return <Curated focus={look.id} onClose={() => setBoard(null)} onPieces={() => { haptic(6); setFace('pieces'); }} />;
+  if (showLook && look) return <Curated focus={look.id} fresh={freshLook === look.id} onClose={() => setBoard(null)} onPieces={() => { haptic(6); setFace('pieces'); }} />;
 
   if (allPhotos) {
     const shots = shotsOf(photoItems);
@@ -483,7 +486,7 @@ export const Future = () => {
     ];
     return (
       <div className="screen" style={{ paddingBottom: 0, touchAction: 'pan-y' }}>
-        <FutureHome caps={homeCaps(items)} inbox={inbox} news={c => newIn(c, all, looks)} links={links} onOpen={openCap} onEdit={c => setCapEdit(c.id)} onSort={() => setSorting(true)} onAdd={openCapture}
+        <FutureHome caps={homeCaps(items)} inbox={inbox} news={c => newWithin(c, all, looks)} holds={c => subCaps(c.id, all).length > 0} onPut={(c, to) => { if (descendants(c.id, all).has(to.id)) return; moveTo([c.id], to.id); }} onMove={c => setMoving([c.id])} links={links} onOpen={openCap} onEdit={c => setCapEdit(c.id)} onSort={() => setSorting(true)} onAdd={openCapture}
           onArchive={(c, off) => { const { arch: _x, ...m } = (c.meta ?? {}) as Record<string, unknown>; update(c.id, { meta: off ? { ...m, arch: new Date().toISOString() } : m }); }} />
         {sheet}{overlays}
       </div>

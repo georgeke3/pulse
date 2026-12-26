@@ -103,7 +103,9 @@
     window.addEventListener('message', (e) => {
       const m = e.data; if (e.source !== window.parent || !m || !m.kit) return;
       if (m.rows) { rows = m.rows; if (K.syncPages) K.syncPages(rows).forEach((id) => K.watch && K.watch(id)); regs.forEach((r) => r.fire()); }
-      if (m.show) { K.only = m.show.only && m.show.only.length ? m.show.only : null; K.focused = !!m.show.focus; const hh = m.show.focus ? 'doss-' + m.show.focus : ''; closeSheet(); if (location.hash.replace('#', '') !== hh) location.hash = hh; else render(); }
+      if (m.show) { K.only = m.show.only && m.show.only.length ? m.show.only : null; K.focused = !!m.show.focus; K.fresh = m.show.fresh ? m.show.focus : null; const hh = m.show.focus ? 'doss-' + m.show.focus : ''; closeSheet();
+        // replaced, never added to history: a back swipe must leave the page, not step to the one before it
+        if (location.hash.replace('#', '') !== hh) { history.replaceState(null, '', location.pathname + location.search + (hh ? '#' + hh : '')); scrollMem.last = null; } render(); }
       if (m.dict && dictH[m.dict.type]) dictH[m.dict.type]({ text: m.dict.text, state: m.dict.state });
     });
     const docs = (path) => Object.entries(rows).filter(([p]) => p.startsWith(path + '/') && !p.slice(path.length + 1).includes('/')).map(([p, d]) => ({ id: p.slice(path.length + 1), data: () => d }));
@@ -302,12 +304,14 @@
       h('div', { class: 'stack' }, kids),
       h('div', { class: 'dock' }, K.micBtn('Dictate feedback'), h('button', { class: 'btn pri', type: 'button', onClick: () => K.ask(null, null) }, 'Give feedback')))));
   }
+  /* opened with something new on it: say what, and end with one clear way to be done */
+  const freshNote = (id) => { const run = K.runs(id).find((r) => r.version === K.items[id].meta.version) , up = K.items[id].meta.version > 1; return h('p', { class: 'whatsnew' }, h('b', {}, up ? 'Updated' : 'New'), up && run && run.summary ? ' ' + run.summary : null); };
   function renderDoss(id) {
-    const it = K.items[id], m = it.meta;
+    const it = K.items[id], m = it.meta, isNew = K.focused && K.fresh === id;
     currentId = id;
     const seen = LS.get(seenKey, {}); seen[id] = m.version; LS.set(seenKey, seen);
     const body = h('div', { class: 'stack' }); it.render(body, { id, K });
-    const fbs = K.fbList(id), runs = K.runs(id), st = K.status(id);
+    const fbs = K.fbList(id).filter((f) => !K.focused || f.text || f.decision !== 'keep'), runs = K.runs(id), st = K.status(id);
     const notes = C.section('Your notes', [
       fbs.length ? h('div', {}, fbs.map((f) => { const run = runs.find((r) => (r.handles || []).includes(f.id));
         return h('div', { class: 'fl' }, h('div', { class: 'meta' }, h('span', { class: 'st' }, { keep: 'Keep', change: 'Change', no: 'No', note: 'Note' }[f.decision]), f.target ? 'on ' + f.target : null, 'v' + f.version,
@@ -315,8 +319,8 @@
     app().replaceChildren(h('div', { class: 'screen it-' + id, style: theme(id) + ';font-family:' + (m.theme['--sans'] || 'var(--sans)') }, h('div', { class: 'wrap' },
       h('div', { class: 'top' }, h('button', { class: 'ib', type: 'button', 'aria-label': 'Back to queue', onClick: () => { if (K.focused && K.close) K.close(); else location.hash = ''; } }, K.ico.back()),
         K.focused && K.bridge ? h('button', { class: 'quiet', type: 'button', onClick: () => K.bridge.pieces() }, 'Pieces') : h('div', { class: 'chips' }, HOST && m.item && K.bridge ? h('button', { class: 'chip', type: 'button', onClick: () => K.bridge.open(m.item) }, 'Open source') : null, h('span', { class: 'chip' }, 'v' + m.version), h('span', { class: 'chip' + (st === 'changing' ? ' on' : '') }, { proposed: 'New', revised: 'Updated', changing: 'Changing', kept: 'Kept', declined: 'Passed' }[st]))),
-      body, m.feedback === false && !fbs.length ? null : K.focused && !fbs.length ? null : notes,
-      m.feedback === false ? null : K.focused ? h('button', { class: 'quiet end', type: 'button', onClick: () => K.ask(id, null, 'change') }, 'Change something') : h('div', { class: 'dock' }, K.micBtn('Dictate feedback'),
+      isNew ? freshNote(id) : null, body, m.feedback === false && !fbs.length ? null : K.focused && !fbs.length ? null : notes,
+      isNew ? h('div', { class: 'dock two' }, h('button', { class: 'btn', type: 'button', onClick: () => K.ask(id, null, 'change') }, 'Change something'), h('button', { class: 'btn pri', type: 'button', onClick: () => { addFeedback(id, { decision: 'keep', text: '' }); K.fresh = null; K.close(); } }, 'Got it')) : m.feedback === false ? null : K.focused ? h('button', { class: 'quiet end', type: 'button', onClick: () => K.ask(id, null, 'change') }, 'Change something') : h('div', { class: 'dock' }, K.micBtn('Dictate feedback'),
         h('button', { class: 'btn pri', type: 'button', onClick: () => { addFeedback(id, { decision: 'keep', text: '' }); K.toast('Kept', { label: 'Add a note', fn: () => K.ask(id, null, 'keep') }); } }, 'Keep'),
         h('button', { class: 'btn', type: 'button', onClick: () => K.ask(id, null, 'change') }, 'Change…'),
         h('button', { class: 'btn sub', type: 'button', onClick: () => { addFeedback(id, { decision: 'no', text: '' }); K.toast('Passed', { label: 'Say why', fn: () => K.ask(id, null, 'no') }); } }, 'No')))));
@@ -341,7 +345,7 @@
   function render() {
     const hash = location.hash.replace('#', ''), id = hash.startsWith('doss-') ? hash.slice(5) : null;
     const key = id || 'q'; scrollMem.cur && (scrollMem[scrollMem.cur] = window.scrollY);
-    if (id && K.items[id]) renderDoss(id); else renderQueue();
+    if (id && K.items[id]) renderDoss(id); else if (HOST) app().replaceChildren(); else renderQueue();   // in the app every page belongs to a capsule: there is no queue screen
     scrollMem.cur = key; if (scrollMem[key] != null && scrollMem.last === key) window.scrollTo(0, scrollMem[key]); else window.scrollTo(0, 0);
     scrollMem.last = key;
     document.title = id && K.items[id] ? K.items[id].meta.title + ' · Future queue' : 'Future queue';

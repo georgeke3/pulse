@@ -302,7 +302,7 @@ export const Past = () => {
       </button>
       <button className="press" onClick={() => setScreen('nuggets')} style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 14px', borderRadius: 14, background: 'rgba(255,255,255,.55)', boxShadow: '0 0 0 1px rgba(43,50,71,.10)' }}>
         <span className="it" style={{ fontSize: 15, flex: 1, textAlign: 'left' }}>Nuggets</span>
-        {nuggets.length > 0 && <span style={{ fontSize: 12.5, color: INK2 }}>{nuggets.length}</span>}<span style={{ color: INK2 }}>›</span>
+        <span style={{ color: INK2 }}>›</span>
       </button>
       </div>
       <div style={{ position: 'relative', flex: 'none', display: 'flex', gap: 10, paddingTop: 8 }}>

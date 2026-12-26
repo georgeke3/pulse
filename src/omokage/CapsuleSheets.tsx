@@ -1,3 +1,4 @@
+import { artUrl, iconOf, paperOf } from './capIcons';
 import { useRef, useState, type ReactNode } from 'react';
 import { ActionBar } from './Actions';
 import { INBOX, ROOT, descendants, isCapsule, nameOf, ordered, parentOf } from './capsules';
@@ -83,19 +84,20 @@ export const MoveSheet = ({ ids, items, onPick, onClose }: { ids: string[]; item
   const walk = (parent: string, depth: number) => { for (const c of ordered(caps.filter(c => parentOf(c) === parent))) { if (banned.has(c.id)) continue; rows.push({ id: c.id, depth }); walk(c.id, depth + 1); } };
   walk(ROOT, 1);
   const Row = ({ id, depth }: { id: string; depth: number }) => {
-    const cur = here.size === 1 && here.has(id);
+    const cur = here.size === 1 && here.has(id) && !ids.some(x => { const i = byId.get(x); return i && isCapsule(i) && id !== ROOT && !i.meta?.sub; });   // an old capsule can sit in another and still show on the home: that one can be tucked in
     return <button className="press irow" disabled={cur} onClick={() => onPick(id)} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: `11px 4px 11px ${4 + depth * 18}px`, opacity: cur ? .4 : 1, borderBottom: '1px solid rgba(43,50,71,.07)' }}>
-      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: id === ROOT ? INK : id === INBOX ? '#8A8FA3' : CRIMSON, opacity: .8, flex: 'none' }} />
+      {byId.has(id) ? <span aria-hidden="true" style={{ width: 32, height: 32, margin: '-5px 0', borderRadius: '50%', display: 'grid', placeItems: 'center', background: paperOf(byId.get(id)!), flex: 'none' }}><img src={artUrl(iconOf(byId.get(id)!))} alt="" style={{ width: 26, height: 26, objectFit: 'contain' }} /></span>
+        : <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: id === ROOT ? INK : '#8A8FA3', opacity: .8, flex: 'none' }} />}
       <span className={depth ? 'serif' : 'it'} style={{ fontSize: 16, color: INK, flex: 1, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(id, byId)}</span>
       {cur && <span className="caps" style={{ fontSize: 9 }}>here now</span>}
     </button>;
   };
   return (
     <Sheet mode="future">
-      <div className="caps" style={{ textAlign: 'center', padding: '12px 0 0' }}>Move {ids.length === 1 ? 'this artifact' : `${ids.length} artifacts`} to</div>
+      <div className="caps" style={{ textAlign: 'center', padding: '12px 0 0' }}>{ids.length === 1 && isCapsule(byId.get(ids[0]) ?? items[0]) ? `Put “${nameOf(ids[0], byId)}” in` : `Move ${ids.length === 1 ? 'this artifact' : `${ids.length} artifacts`} to`}</div>
       <div className="scroll" style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '10px 22px' }}>
         <Row id={ROOT} depth={0} />
-        <Row id={INBOX} depth={1} />
+        {!ids.some(x => { const i = byId.get(x); return i && isCapsule(i); }) && <Row id={INBOX} depth={1} />}
         {rows.map(r => <Row key={r.id} id={r.id} depth={r.depth} />)}
         {!rows.length && <div className="it" style={{ fontSize: 14, color: INK2, padding: '16px 4px' }}>No capsules yet. Select artifacts and choose “New capsule” to make one.</div>}
       </div>

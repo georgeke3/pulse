@@ -277,6 +277,12 @@ html, body { margin: 0; background: #FAF8F3; overscroll-behavior: none; }
 .omk .fh-o { position: relative; z-index: 1; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 5px 14px rgba(43, 50, 71, .11), inset 0 0 0 1px rgba(255, 255, 255, .8); }
 .omk .fh-o img { width: 50px; height: 50px; object-fit: contain; pointer-events: none; }
 .omk .fh-n { font: 500 11.5px/1.2 var(--sans); max-width: 84px; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.omk .fh-c.more .fh-w::before { content: ''; position: absolute; z-index: 0; width: 60px; height: 60px; left: 9px; top: -6px; border-radius: 50%; background: #D5DFEE; }
+.omk .fh-c.more .fh-o { box-shadow: 0 5px 14px rgba(43, 50, 71, .11), 0 0 0 2px #EDF2F8; }
+.omk .fh-c.lift { z-index: 20; position: relative; transition: none; pointer-events: none; }
+.omk .fh-c.lift .fh-n, .omk .fh-c.lift .moon { opacity: 0; }
+.omk .fh-c.into .fh-w { transform: scale(1.14); transition: transform .18s var(--ease); }
+.omk .fh-c.into .fh-o { box-shadow: 0 0 0 2px #EDF2F8, 0 0 0 4.5px #C8A15A; }
 .omk .fh-c.off .fh-o { opacity: .6; filter: saturate(.5); }
 .omk .fh-c.off .fh-n { color: var(--ink2); font-weight: 400; }
 .omk .fh-l { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 8px; }

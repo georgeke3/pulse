@@ -34,12 +34,16 @@ export const useLooks = () => useSyncExternalStore(sub, () => looks);
 export const lookOf = (c: Item, all: Look[]) => all.find(l => l.id === c.meta?.page) ?? all.find(l => l.item === c.id);
 
 const kitSeen = (id: string): number => { try { return JSON.parse(localStorage.getItem('kit_seen') || '{}')[id] ?? 0; } catch { return 0; } };
-const lookNew = (c: Item, l?: Look) => !!l && (typeof c.meta?.seenV === 'number' ? c.meta.seenV < l.version : l.status !== 'kept' && kitSeen(l.id) < l.version);
+export const lookNew = (c: Item, l?: Look) => !!l && (typeof c.meta?.seenV === 'number' ? c.meta.seenV < l.version : l.status !== 'kept' && kitSeen(l.id) < l.version);
 /** How many new things a capsule holds: its look, plus artifacts added for him since he last opened it. */
 export const newIn = (c: Item, items: Item[], all: Look[]) => {
   const since = String(c.meta?.seenAt ?? c.at);
   return (lookNew(c, lookOf(c, all)) ? 1 : 0) + items.filter(i => i.board === c.id && i.meta?.by === 'claude' && i.at > since).length;
 };
+/** Capsules tucked inside this one (they show here and not on Future's home). */
+export const subCaps = (id: string, items: Item[]) => items.filter(i => i.board === id && i.id !== id && i.kind === 'future' && isCapsule(i) && !!i.meta?.sub && !i.meta?.arch);
+/** The same count with everything tucked inside, so something new deep down still shows on the outside. */
+export const newWithin = (c: Item, items: Item[], all: Look[], depth = 0): number => newIn(c, items, all) + (depth > 8 ? 0 : subCaps(c.id, items).reduce((n, k) => n + newWithin(k, items, all, depth + 1), 0));
 
 /** Capsules shown on Future's home: every one that is not thrown away, and not marked as only living inside another. */
 export const homeCaps = (items: Item[]) => {
@@ -70,5 +74,5 @@ export const useFutureNew = (): number => {
       put({ id, kind: 'future', day: new Date().toISOString().slice(0, 10), at: new Date().toISOString(), board: ROOT, title: l.title, body: '', meta: { capsule: true, page: l.id, cat: l.category, icon } });
     }
   }, [all, items, synced, put]);
-  return useMemo(() => homeCaps(items).filter(c => !isArchived(c) && newIn(c, items, all) > 0).length, [items, all]);
+  return useMemo(() => homeCaps(items).filter(c => !isArchived(c) && newWithin(c, items, all) > 0).length, [items, all]);
 };

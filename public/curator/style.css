@@ -143,3 +143,6 @@ html.host h1.t{font:400 27px/1.1 var(--serif)!important;letter-spacing:-.015em}
 /* a capsule's look, opened from the app: no buttons competing with the page */
 .quiet { font: 400 15px Lora, Georgia, serif; color: var(--mute); background: none; border: 0; min-height: 44px; padding: 0 6px; margin-left: auto; cursor: pointer; }
 .quiet.end { display: block; margin: 18px auto 8px; }
+.whatsnew { font-size: 14px; line-height: 1.45; color: var(--mute); margin: 0 0 14px; }
+.whatsnew b { color: var(--accent); font-weight: 600; }
+.dock.two { margin-top: 18px; } .dock.two .btn { flex: 1; }

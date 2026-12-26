@@ -27,7 +27,7 @@ const load = async (): Promise<Rows> => {
   return Object.fromEntries((rows ?? []).map(r => [r.path, r.data]));
 };
 
-export const Curated = ({ onClose, focus, only, onOpenItem, onPieces }: { onClose: () => void; focus?: string; only?: string[]; onOpenItem?: (id: string) => void; /** a capsule's look: the corner word goes to its pieces */ onPieces?: () => void }) => {
+export const Curated = ({ onClose, focus, fresh, only, onOpenItem, onPieces }: { onClose: () => void; focus?: string; /** it has something new he has not seen: the page says what, and offers “Got it” */ fresh?: boolean; only?: string[]; onOpenItem?: (id: string) => void; /** a capsule's look: the corner word goes to its pieces */ onPieces?: () => void }) => {
   const s = useCloudSession();
   const uid = s?.user.id;
   const frame = useRef<HTMLIFrameElement | null>(null);
@@ -37,7 +37,7 @@ export const Curated = ({ onClose, focus, only, onOpenItem, onPieces }: { onClos
   const [mics, setMics] = useState<{ x: number; y: number; w: number }[]>([]);
 
   const post = useCallback((m: Record<string, unknown>) => frame.current?.contentWindow?.postMessage({ kit: 1, ...m }, location.origin), []);
-  const show = useCallback(() => post({ show: { focus: focus ?? null, only: onlyKey ? onlyKey.split(',') : null } }), [post, focus, onlyKey]);
+  const show = useCallback(() => post({ show: { focus: focus ?? null, fresh: !!fresh, only: onlyKey ? onlyKey.split(',') : null } }), [post, focus, fresh, onlyKey]);
   const push = useCallback(async () => {
     try { const r = await load(); const j = JSON.stringify(r); if (j !== last.current) { last.current = j; rows.current = r; post({ rows: r }); } } catch { /* retry on the next tick */ }
   }, [post]);
