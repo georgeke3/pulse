@@ -33,6 +33,7 @@ export const Sorter = ({ did, onClose, onOpen, gone }: { did: Did; onClose: () =
   const live = useRef(items); live.current = items;
   const [night] = useState(() => isNight());
   const [st, setSt] = useState({ undo: false, ended: false, left: 0 });
+  const [now, setNow] = useState<string | null>(null);   // the thing waiting to be sorted, for its link
   const [name, setName] = useState<{ v: CapInfo; done: (r: CapInfo | null) => void } | null>(null);
   const cb = useRef({ did, onOpen }); cb.current = { did, onOpen };
 
@@ -63,18 +64,20 @@ export const Sorter = ({ did, onClose, onOpen, gone }: { did: Did; onClose: () =
         onUndo: (h: { ids: string[]; cap?: string; made: boolean; skip: boolean }) => { if (!h.skip) h.ids.forEach(id => { const x = was.get(id); if (x) cb.current.did.back(x); }); if (h.made && h.cap) cb.current.did.unmake(h.cap); },
         onOpen: (id: string) => cb.current.onOpen(id),
         onName: (v: CapInfo, done: (r: CapInfo | null) => void) => setName({ v: { ...v, group: (v.group ?? GROUPS[1].k) as Group }, done }),
-        onState: setSt,
+        onState: setSt, onNow: setNow,
       });
     });
     return () => { dead = true; eng.current?.destroy(); eng.current = null; };
   }, [night]);
   useEffect(() => { gone.forEach(id => eng.current?.drop(id)); }, [gone]);
 
+  const cur = now ? items.find(i => i.id === now) : undefined, url = cur ? classify(cur).url : undefined;
   const ink = night ? '#F1EEE7' : '#2B3247';
   return createPortal(
     <div className="omk sorter" data-mode="future" style={{ background: night ? '#4A5169' : '#E9EEF5', color: ink }}>
       <canvas ref={cv} aria-label="Sort the inbox" />
       <div className="so-t"><button onClick={onClose}>Close</button><button disabled={!st.undo} onClick={() => eng.current?.undo()}>Undo</button></div>
+      {url && !st.ended && <a className="so-l" href={url} target="_blank" rel="noreferrer" style={{ boxShadow: `inset 0 0 0 1px ${ink}38` }}>Open ↗</a>}
       {st.ended && <div className="so-e">
         {st.left > 0 && <button className="press" onClick={() => eng.current?.next()} style={{ background: night ? '#F1EEE7' : '#2B3247', color: night ? '#2B3247' : '#fff' }}>Next {Math.min(16, st.left)}</button>}
         <button className="press" onClick={onClose} style={st.left > 0 ? { boxShadow: `inset 0 0 0 1px ${ink}44` } : { background: night ? '#F1EEE7' : '#2B3247', color: night ? '#2B3247' : '#fff' }}>Done</button>

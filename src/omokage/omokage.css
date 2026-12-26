@@ -304,6 +304,7 @@ html, body { margin: 0; background: #FAF8F3; overscroll-behavior: none; }
 .omk.sorter .so-t { position: absolute; left: 0; right: 0; top: var(--top); padding: 2px 10px; display: flex; justify-content: space-between; pointer-events: none; }
 .omk.sorter .so-t button { pointer-events: auto; height: 44px; padding: 0 12px; font: 400 16px var(--serif); }
 .omk.sorter .so-t button:disabled { opacity: .3; }
+.omk.sorter .so-l { position: absolute; left: 50%; bottom: calc(max(var(--bot), 18px) + 108px); transform: translateX(-50%); height: 38px; padding: 0 20px; border-radius: 19px; display: flex; align-items: center; font: 400 15px var(--serif); color: inherit; text-decoration: none; }
 .omk.sorter .so-e { position: absolute; left: 24px; right: 24px; bottom: calc(18px + var(--bot)); display: flex; gap: 10px; justify-content: center; animation: enter .5s both; }
 .omk.sorter .so-e button { height: 50px; padding: 0 28px; border-radius: 25px; font: 400 17px var(--serif); }
 @media (prefers-reduced-motion: reduce) { .omk .half-p, .omk.sorter { animation: none; } }
