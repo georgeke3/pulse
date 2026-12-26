@@ -20,6 +20,7 @@ const col = (t: number, a: number) => { const k = Math.max(-1, Math.min(1, t)), 
 const RM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LEVELS = ['arcs', 'chapters', 'threads'];
 const PKEY = 'omk_trail_pulse';
+const AX = 28;   // the date strip along the top: months pass by, the year stays at the left until the next one pushes it out
 
 /** Renders its children into the header's right side on Home (the header sits above the page, so this is what can be tapped). */
 export const HdrSlot = ({ children }: { children: ReactNode }) => {
@@ -79,14 +80,14 @@ export const Trail = ({ onDays, onFly, onDay }: { onDays: () => void; onFly: () 
     const syncLvl = () => { const l = level(); if (l !== shownLvl) { shownLvl = l; setLvl(l); } };
     const animTo = (c1: number, p1: number, ms = 560) => { anim = { t0: performance.now(), ms, p0: ppd, p1, c0: cen, c1 }; };
     let pm: Map<number, number> | null = null, pa: [number, number][] = [];
-    let topPad = 4; const botPad = () => (pulseRef.current ? 66 : 30);
+    let topPad = AX; const botPad = () => (pulseRef.current ? 66 : 30);
 
     // rows: only arcs active in view, heaviest on top, gliding
     let LT: number[] = [], LH: number[] = [], LA: number[] = [], rank: string[] = [], init = false;
     const lanes = () => {
       const A = M().arcs, n0 = A.length;
       const freeN = M().dests.filter(o => (o.arc < 0) && X(o.d) > -10 && X(o.d) < W + 10).length;
-      topPad = freeN ? 38 : 4;
+      topPad = AX + (freeN ? 36 : 2);
       if (LT.length !== n0) { LT = A.map(() => 0); LH = A.map(() => 0); LA = A.map(() => 0); init = false; }
       const lo = Xi(0), hi = Xi(W), mA = mixA();
       const score = A.map((a, i) => { let s = 0; for (let k = 0; k <= 30; k++) { const d = lo + (hi - lo) * k / 30; s += Math.max(arcLvl(a, d)[0] * (1 - mA), chLvl(a, d)[0] * mA, arcLvl(a, d)[0] > .3 ? .3 : 0); } const sp = M().spikes.some(o => o.arc === i && o.d > lo && o.d < hi); return s + (sp ? 2.1 : 0); });   // a moment on its own is enough for a row
@@ -148,13 +149,24 @@ export const Trail = ({ onDays, onFly, onDay }: { onDays: () => void; onFly: () 
         for (let d = Math.max(lo, firstW); d <= hi; d++) { if (!written.has(d)) { if (run < 0) run = d; } else { if (run >= 0 && d - run >= 14) blank(run, d, false); run = -1; } }
         if (run >= 0 && hi - run >= 14) blank(run, hi, false);
       }
-      // month grid + labels
-      g.font = '500 11px Inter, system-ui'; g.textBaseline = 'middle'; g.textAlign = 'left';
-      { const d0 = new Date(Date.UTC(2020, 0, 1) + Math.floor(Xi(-40)) * 864e5); let y = d0.getUTCFullYear(), mo = d0.getUTCMonth();
-        for (let k = 0; k < 400; k++) { const d = dn(`${y}-${String(mo + 1).padStart(2, '0')}-01`), s = X(d); if (s > W + 40) break;
-          if (s > -40 && (ppd * 30 >= 36 || mo % 3 === 0)) { g.strokeStyle = 'rgba(43,50,71,.06)'; g.lineWidth = 1; g.beginPath(); g.moveTo(s, topPad); g.lineTo(s, bot + 6); g.stroke(); g.fillStyle = INK2; g.fillText(mo === 0 ? String(y) : new Date(Date.UTC(y, mo, 1)).toLocaleDateString('en', { month: 'short', timeZone: 'UTC' }), s + 4, bot + (pulseRef.current ? 54 : 18)); }
-          if (++mo > 11) { mo = 0; y++; } } }
-      if (lv === 2) { g.fillStyle = '#8C92A2'; g.textAlign = 'center'; for (let d = Math.ceil(Xi(0) / 7) * 7 + 3; d < Xi(W); d += 7) g.fillText(fmtD(d), X(d), bot + (pulseRef.current ? 54 : 18)); }
+      // date strip: month grid and names, with the year always showing
+      g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+      { const base = 19, yf = '500 17px Lora, Georgia, serif', mf = '500 12px Inter, system-ui';
+        const yOf = (d: number) => +ds(d).slice(0, 4), y0 = yOf(Math.floor(Xi(16)));
+        g.font = yf; const yw = g.measureText('2024').width, next = X(dn(`${y0 + 1}-01-01`)) + 5;
+        const yx = Math.min(16, next - yw - 12), clear = yx + yw + 10;
+        const years: [number, number][] = [[y0, yx]];
+        const d0 = new Date(Date.UTC(2020, 0, 1) + Math.floor(Xi(-60)) * 864e5); let y = d0.getUTCFullYear(), mo = d0.getUTCMonth();
+        for (let k = 0; k < 400; k++) { const d = dn(`${y}-${String(mo + 1).padStart(2, '0')}-01`), s = X(d); if (s > W + 60) break;
+          if (ppd * 30 >= 36 || mo % 3 === 0) {
+            g.strokeStyle = mo === 0 ? 'rgba(43,50,71,.2)' : 'rgba(43,50,71,.07)'; g.lineWidth = 1; g.beginPath(); g.moveTo(s, mo === 0 ? 4 : AX); g.lineTo(s, bot + 6); g.stroke();
+            if (mo === 0) { if (y > y0) years.push([y, s + 5]); }
+            else if (lv < 2 && s + 5 > clear) { g.font = mf; g.fillStyle = INK2; g.fillText(new Date(Date.UTC(y, mo, 1)).toLocaleDateString('en', { month: 'short', timeZone: 'UTC' }), s + 5, base); }
+          }
+          if (++mo > 11) { mo = 0; y++; } }
+        if (lv === 2) { g.font = mf; g.fillStyle = INK2; for (let d = Math.ceil(Xi(0) / 7) * 7 + 3; X(d) < W; d += 7) { const t = fmtD(d), x = X(d) - g.measureText(t).width / 2, x1 = x + g.measureText(t).width; if (x > clear && !years.some(([, q], j) => j > 0 && x1 > q - 8 && x < q + yw + 10)) g.fillText(t, x, base); } }
+        g.font = yf; g.fillStyle = '#2B3247'; years.forEach(([n, x]) => g.fillText(String(n), x, base));
+      }
       // ribbons
       A.forEach((a, i) => {
         if (LA[i] < .02) return; g.globalAlpha = LA[i];
@@ -192,7 +204,7 @@ export const Trail = ({ onDays, onFly, onDay }: { onDays: () => void; onFly: () 
       { let edge = 4;
         [...m.dests].sort((x, y) => x.d - y.d).forEach(o => {
           const s = X(o.d); if (s < -10 || s > W + 10) return; const own = o.arc >= 0 && (LA[o.arc] ?? 0) > .5;
-          const Y = own ? cross(o.arc, o.d).c : 26;
+          const Y = own ? cross(o.arc, o.d).c : AX + 24;
           g.strokeStyle = '#A8323E'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(s, Y + 8); g.lineTo(s, Y - 16); g.stroke(); g.fillStyle = '#A8323E'; g.beginPath(); g.moveTo(s, Y - 16); g.lineTo(s + 12, Y - 11.5); g.lineTo(s, Y - 7); g.fill();
           if (own) { const sa = X(m.now); g.setLineDash([3, 4]); g.strokeStyle = col(-1, .45); g.beginPath(); g.moveTo(sa, cross(o.arc, m.now).c); g.lineTo(s, Y); g.stroke(); g.setLineDash([]); }
           else {
