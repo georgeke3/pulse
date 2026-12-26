@@ -106,7 +106,7 @@ export const Now = ({ onPulse, onCircles }: { onPulse: () => void; onCircles: ()
       )}
 
       <div style={{ display: 'flex', gap: 22, alignItems: 'baseline', padding: '0 0 8px' }}>
-        {([[false, `Today${todo.open.length > 0 ? ` · ${todo.open.length}` : ''}`], ['habits', 'Habits'], ['dump', 'Dump']] as [typeof sub, string][]).map(([k, label]) => (
+        {([[false, `To-do${todo.open.length > 0 ? ` · ${todo.open.length}` : ''}`], ['habits', 'Habits'], ['dump', 'Dump']] as [typeof sub, string][]).map(([k, label]) => (
           <button key={label} className="it press" aria-pressed={sub === k} onClick={() => { haptic(4); setSub(k); }} style={{ fontSize: 18, color: sub === k ? INK : INK2, opacity: sub === k ? 1 : .7 }}>{label}</button>))}
       </div>
 

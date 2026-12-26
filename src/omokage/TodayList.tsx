@@ -20,6 +20,13 @@ const Box = ({ on }: { on: boolean }) => (
   </span>
 );
 
+const Head = ({ label, top = 4, onAdd }: { label: string; top?: number; onAdd: () => void }) => (
+  <div style={{ display: 'flex', alignItems: 'baseline', margin: `${top}px 0 4px` }}>
+    <span style={{ flex: 1, fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: INK2 }}>{label}</span>
+    <button className="it press" aria-label={`Add to ${label}`} onClick={() => { haptic(4); onAdd(); }} style={{ fontSize: 15, color: INK2, padding: '11px 0 11px 24px', margin: '-7px 0' }}>+ add</button>
+  </div>
+);
+
 type Ed = { id: string | null; kind: DayTodo['kind']; text: string; where: 'today' | 'upcoming'; date: string; part?: 'note' | 'item' };
 const pill = (on: boolean) => ({ height: 34, padding: '0 16px', borderRadius: 17, fontSize: 14, color: INK, background: on ? 'rgba(200,161,90,.22)' : 'transparent', boxShadow: `inset 0 0 0 1px ${on ? 'rgba(200,161,90,.8)' : 'rgba(43,50,71,.18)'}` } as const);
 
@@ -69,14 +76,9 @@ export const TodayList = ({ todo, say }: { todo: ReturnType<typeof useDayTodos>;
 
   return (
     <div>
+      <Head label="Today" onAdd={() => setEd({ id: null, kind: 'today', text: '', where: 'today', date: '' })} />
       {list.map(row)}
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <button className="it press" onClick={() => { haptic(4); setEd({ id: null, kind: 'today', text: '', where: 'today', date: '' }); }} style={{ fontSize: 15, color: INK2, padding: '12px 0 12px 12px' }}>+ add</button>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'baseline', margin: '18px 0 4px' }}>
-        <span style={{ flex: 1, fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: INK2 }}>Upcoming</span>
-        <button className="it press" onClick={() => { haptic(4); setEd({ id: null, kind: 'upcoming', text: '', where: 'upcoming', date: '' }); }} style={{ fontSize: 15, color: INK2, padding: '4px 0 4px 12px' }}>+ add</button>
-      </div>
+      <Head label="Upcoming" top={22} onAdd={() => setEd({ id: null, kind: 'upcoming', text: '', where: 'upcoming', date: '' })} />
       {upcoming.map(u => (
         <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1px solid rgba(43,50,71,.07)' }}>
           <span style={{ width: 62, flex: 'none', fontSize: 11.5, color: u.on_day ? INK : INK2 }}>{dayLabel(u.on_day)}</span>
