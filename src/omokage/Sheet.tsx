@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Atmos } from './Art';
+import { keepCaret } from './caret';
 import type { Mode } from './skins';
 
 /** Full-screen sheet pinned to the visual viewport, so the keyboard never shoves the layout around.
@@ -10,7 +11,9 @@ import type { Mode } from './skins';
  *  hidden behind it (bug #3 device QA). */
 export const Sheet = ({ mode, children, still }: { mode: Mode; children: ReactNode; still?: boolean }) => {
   const [vv, setVv] = useState(() => ({ h: window.visualViewport?.height ?? window.innerHeight, top: window.visualViewport?.offsetTop ?? 0 }));
-  const maxH = useRef(vv.h);
+  const maxH = useRef(vv.h), box = useRef<HTMLDivElement>(null);
+  // the keyboard makes a long text box shorter without scrolling it, which left the cursor below the edge (bug #88)
+  useLayoutEffect(() => { if (!still) keepCaret(box.current); }, [vv.h, still]);
   useEffect(() => {
     if (still) return;
     const v = window.visualViewport;
@@ -23,7 +26,7 @@ export const Sheet = ({ mode, children, still }: { mode: Mode; children: ReactNo
     // iOS sometimes reports the keyboard late (or only via window resize / focus), so re-measure
     // on those too, with a couple of delayed passes after focus while the keyboard animates in.
     const timers: number[] = [];
-    const onFocus = () => { f(); timers.push(window.setTimeout(f, 120), window.setTimeout(f, 380)); };
+    const onFocus = () => { f(); timers.push(window.setTimeout(f, 120), window.setTimeout(() => { f(); keepCaret(box.current); }, 380)); };
     f();
     v?.addEventListener('resize', f); v?.addEventListener('scroll', f);
     window.addEventListener('resize', f); window.addEventListener('orientationchange', f);
@@ -37,7 +40,7 @@ export const Sheet = ({ mode, children, still }: { mode: Mode; children: ReactNo
   }, [still]);
   const kb = !still && vv.h < maxH.current - 120;
   return createPortal(
-    <div className="omk omk-sheet" data-mode={mode} style={still ? { top: 0, bottom: 0, ['--sb' as string]: 'var(--bot)' } : { top: vv.top, bottom: 'auto', height: vv.h, ['--sb' as string]: kb ? '0px' : 'var(--bot)' }}>
+    <div ref={box} className="omk omk-sheet" data-mode={mode} style={still ? { top: 0, bottom: 0, ['--sb' as string]: 'var(--bot)' } : { top: vv.top, bottom: 'auto', height: vv.h, ['--sb' as string]: kb ? '0px' : 'var(--bot)', boxShadow: kb ? '0 380px 0 0 var(--ground)' : undefined /* the page behind must not show around the keyboard's toolbar */ }}>
       <Atmos mode={mode} />
       <div style={{ position: 'relative', zIndex: 1, flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', paddingTop: 'calc(var(--top) + 10px)' }}>{children}</div>
     </div>,
